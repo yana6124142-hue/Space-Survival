@@ -2,4 +2,5 @@ import {createRoot} from 'react-dom/client';
 import App from './ui/App';
 import './index.css';
 import './ui/interface.css';
+import './ui/frontier.css';
 createRoot(document.getElementById('root')!).render(<App/>);

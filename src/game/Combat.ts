@@ -6,16 +6,17 @@ export type Field=Point&{uid:number;radius:number;time:number;total:number;damag
 export interface Arsenal {
  player:Point; aim:Point; shot(p:Point,a:number,w:WeaponSpec,damage:number):void;
  direction(p:Point,a:number,range:number,pierce:number,damage:number,w:WeaponSpec):void;
- nearest(p:Point,r:number,exclude?:Set<number>):Enemy|undefined;
+ visible(a:Point,b:Point):boolean;
+ selectTarget(p:Point,r:number,priority?:boolean,exclude?:Set<number>):Enemy|undefined;
  hit(e:Enemy,damage:number,p:Point,bypass?:boolean):void;
  field(p:Point,r:number,time:number,damage:number,color:number,mode:Field['mode'],owner?:Enemy,angle?:number):void;
  line(a:Point,b:Point,color:number,life?:number):void;
 }
-export function fire(g:Arsenal,w:WeaponSpec,a:number,d:number,ordinal:number){const p=g.player;const side=w.mode==='dual'&&ordinal%2?-1:1;const muzzle={x:p.x+Math.sin(a)*.68+Math.cos(a)*.39*side,z:p.z+Math.cos(a)*.68-Math.sin(a)*.39*side};
+export function fire(g:Arsenal,w:WeaponSpec,a:number,d:number,ordinal:number,target?:Enemy){const p=g.player;const side=w.mode==='dual'&&ordinal%2?-1:1;const p1={x:p.x+Math.sin(a)*.68+Math.cos(a)*.39*side,z:p.z+Math.cos(a)*.68-Math.sin(a)*.39*side};const muzzle=g.visible(p,p1)&&(!target||g.visible(p1,target))?p1:p;if(target)a=Math.atan2(target.x-muzzle.x,target.z-muzzle.z);
  switch(w.mode){
-  case 'tesla':case 'arc':{const hit=new Set<number>();let o:Point=muzzle;const targeted={x:p.x+Math.sin(a)*w.range*.49,z:p.z+Math.cos(a)*w.range*.49};let next=g.nearest(targeted,w.range*.56)??g.nearest(p,w.range*.58);for(let i=0;i<w.pierce&&next;i++){g.line(o,next,w.color,.13);g.hit(next,d*(1-i*.09),o);if(w.mode==='arc')g.field(next,w.area,.15,d*.54,w.color,'pulse');else next.slow=Math.max(next.slow,.3);hit.add(next.uid);o=next;next=g.nearest(o,w.mode==='arc'?8:6,hit);}if(!hit.size)g.line(muzzle,targeted,w.color,.09);break;}
+  case 'tesla':case 'arc':{const hit=new Set<number>();let o:Point=muzzle;const targeted={x:p.x+Math.sin(a)*w.range*.49,z:p.z+Math.cos(a)*w.range*.49};let next=target??g.selectTarget(targeted,w.range*.44,false)??g.selectTarget(p,w.range*.58,false);for(let i=0;i<w.pierce&&next&&g.visible(o,next)&&distance(p,next)<=w.range;i++){g.line(o,next,w.color,.13);g.hit(next,d*(1-i*.09),o);if(w.mode==='arc')g.field(next,w.area,.15,d*.54,w.color,'pulse');else next.slow=Math.max(next.slow,.3);hit.add(next.uid);o=next;next=g.selectTarget(o,w.mode==='arc'?8:6,false,hit);}if(!hit.size)g.line(muzzle,targeted,w.color,.09);break;}
   case 'beam':case 'rail':case 'sniper':case 'charge':g.direction(muzzle,a,w.range,w.pierce,d,w);break;
-  case 'orbital':{const r=Math.min(w.range,distance(p,g.aim));g.field({x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r},w.area,.86,d,w.color,'orbital');break;}
+  case 'orbital':{const r=Math.min(w.range,distance(p,g.aim));g.field(target??{x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r},w.area,.86,d,w.color,'orbital');break;}
   default:for(let i=0;i<w.count;i++){const spread=w.mode==='scatter'?.68:w.mode==='flame'?.62:w.mode==='homing'?.48:w.mode==='nano'?1.1:w.mode==='spin'?.14:.035;const da=w.count>1?(i/(w.count-1)-.5)*spread:(Math.random()-.5)*spread;g.shot(muzzle,a+da,w,d);}
  }
 }

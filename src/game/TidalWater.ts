@@ -1,11 +1,12 @@
 import * as T from 'three';
+import {captureHeader,InkId,offCapture,type CaptureSwitch} from './InkCapture';
 import {hills,riverZ,riverWidth,LANDSCAPE_GLSL} from './Landscape';
 
 export class TidalWater{
  readonly clock={value:0};
- readonly material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:this.clock},
+ readonly material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:this.clock,inkCapture:offCapture},
  vertexShader:`varying vec2 worldXZ;void main(){worldXZ=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform float time;varying vec2 worldXZ;${LANDSCAPE_GLSL}
+ fragmentShader:`${captureHeader}uniform float time;varying vec2 worldXZ;${LANDSCAPE_GLSL}
  float glyph(vec2 f){
   f=fract(f)-.5;
   return max((1.-smoothstep(.05,.115,abs(f.y+.09)))*(1.-smoothstep(.16,.31,abs(f.x))), (1.-smoothstep(.025,.085,abs(f.y-.12)))*(1.-smoothstep(.07,.19,abs(f.x+.06))));
@@ -19,10 +20,14 @@ export class TidalWater{
   float foam=smoothstep(.64,.96,bank)*smoothstep(.43,.68,sin(p.x*3.1+p.y*1.3+time*2.)*.5+.5);
   float current=pow(.5+.5*sin(p.x*.77+sin(p.y*.81)*2.-time*1.5),4.);
   vec3 col=vec3(.014,.059,.082)+vec3(.033,.127,.136)*(waves*.56+foam*.85+current*.60);
-  gl_FragColor=vec4(col,(1.-smoothstep(.87,1.06,bank))*bridge*(.47+.25*waves+.13*foam));
+  float interior=(1.-smoothstep(.87,1.06,bank))*bridge;
+  if(inkCapture>.5&&interior<.39)discard;
+  asciiSurface=surfaceData(vec3(0.,1.,0.),${InkId.water}.);
+  gl_FragColor=vec4(col,interior*(.47+.25*waves+.13*foam));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
+ constructor(capture:CaptureSwitch=offCapture){this.material.uniforms.inkCapture=capture;}
  mesh(i:number,j:number,size:number){
   const left=i*size,top=j*size;
   const p:number[]=[],index:number[]=[];const n=42,w=8;

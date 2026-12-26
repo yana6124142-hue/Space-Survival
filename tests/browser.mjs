@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const {chromium,devices}=await import(process.env.PLAYWRIGHT_ENTRY || 'playwright');
+const base=process.env.BASE_URL||'http://127.0.0.1:5173';
+const browser=await chromium.launch({args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const errors=[];
+function monitor(page){page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});}
+try{
+ const page=await browser.newPage({viewport:{width:1000,height:690}});monitor(page);await page.goto(base,{waitUntil:'domcontentloaded',timeout:25000});
+ const start=()=>page.getByRole('button',{name:'START GAME'}).click({timeout:20000});const ammo=page.getByTestId('ammo');const life=page.getByTestId('life');
+ await start();await ammo.waitFor();assert.match(await ammo.innerText(),/^14/);await page.mouse.move(510,240);await page.mouse.down();await page.waitForFunction(()=>parseInt(document.querySelector('[data-testid=ammo]').textContent)<14,null,{timeout:15000});await page.mouse.up();
+ await page.keyboard.press('KeyR');await page.waitForFunction(()=>parseInt(document.querySelector('[data-testid=ammo]').textContent)===14,null,{timeout:15000});await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'PAUSED'}).waitFor();await page.getByRole('button',{name:'RESUME'}).click();await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('.ability').textContent.includes('с'),null,{timeout:15000});
+ await page.getByRole('dialog',{name:'RUN OVER'}).waitFor({timeout:110000});await page.getByRole('button',{name:'RESTART'}).click();await ammo.waitFor();assert.match(await ammo.innerText(),/^14/);assert.equal(await life.innerText(),'100 / 100');assert.equal(await page.getByTestId('kills').innerText(),'0 KILLS');console.log('Desktop: start, pointer fire, reload, Escape, resume, ability, natural death, and full restart passed.');
+ await page.getByRole('button',{name:'Пауза'}).click();await page.getByRole('button',{name:'MAIN MENU'}).click();await page.getByRole('button',{name:'START GAME'}).waitFor();await page.close();
+ const mobile=await browser.newPage({...devices['iPhone 13']});monitor(mobile);await mobile.goto(base,{waitUntil:'domcontentloaded'});const auto=mobile.getByRole('checkbox',{name:'Автоогонь по ближайшей цели'});await mobile.getByRole('button',{name:'SETTINGS'}).click();const initial=await auto.isChecked();await auto.setChecked(!initial);await mobile.getByRole('button',{name:'BACK'}).click();await mobile.reload({waitUntil:'domcontentloaded'});await mobile.getByRole('button',{name:'SETTINGS'}).click();assert.equal(await auto.isChecked(),!initial);await mobile.getByRole('button',{name:'BACK'}).click();await mobile.getByRole('button',{name:'START GAME'}).click();await mobile.getByRole('button',{name:'Рывок'}).tap();await mobile.getByRole('button',{name:'Пауза'}).tap();await mobile.getByRole('dialog',{name:'PAUSED'}).waitFor();console.log('Mobile: settings persistence, touch controls and pause passed.');assert.deepEqual(errors,[]);
+}finally{await browser.close();}

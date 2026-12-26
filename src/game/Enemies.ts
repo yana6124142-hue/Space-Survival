@@ -1,0 +1,11 @@
+const rows = [
+ ['Skeleton Grunt','grunt',40,9,0,3.2,.85,2.2,3,.12,0xc7c9bc],['Fast Skeleton','fast',31,8,0,6.5,1.25,1.9,4,.14,0xe2d6bd],['Heavy Skeleton','heavy',108,19,8,2.3,.56,3.2,8,.19,0xaaa99c],['Skeleton Archer','archer',44,11,0,3.1,.56,16,5,.16,0xc9b68b],['Skeleton Warrior','warrior',62,15,4,3.8,.88,2.8,6,.17,0xd7dad1],['Skeleton Spearman','spear',57,13,3,3.65,.76,5,6,.17,0xc1bf9b],['Skeleton Shieldbearer','shield',92,14,12,2.75,.68,2.8,8,.23,0xc9d2d5],['Explosive Skeleton','bomb',47,24,0,4.6,1,3.7,6,.17,0xf5a03c],['Poison Skeleton','poison',66,12,3,3.25,.66,7,7,.19,0x83b951],['Skeleton Mage','mage',65,15,2,2.9,.53,18,9,.22,0x83bce3],['Armored Skeleton','armor',128,18,24,2.5,.65,2.8,11,.24,0xaac0d3],['Cursed Skeleton','curse',74,14,4,3.25,.63,8,9,.2,0xa68ae3],['Berserker Skeleton','rage',87,18,3,4.1,.89,3.4,10,.22,0xe47c6c],['Necromancer','summon',94,12,5,2.7,.22,19,13,.26,0xb0a2d6],['Phantom Skeleton','phantom',59,15,0,5.25,.75,3.1,13,.27,0x97d9ed],
+ ['Bone King','king',2700,29,18,3.2,.42,9,95,.98,0xf1d096],['Death Bringer','reaper',3200,32,15,4.5,.41,16,115,.98,0xb89bde],['Ancient Necromancer','ancient',3900,32,17,2.85,.36,24,145,.98,0x9be3bd],['Bone Titan','titan',5100,39,29,2.6,.37,11,178,.98,0xded9c5],['Void Reaper','voidboss',5400,43,22,4,.44,28,220,.98,0xb890f7],
+] as const;
+export type Archetype=typeof rows[number][1];
+export const enemies=rows.map(([name,kind,hp,damage,armor,speed,rate,range,xp,loot,color],id)=>({id,name,kind,hp,damage,armor,speed,rate,range,xp,loot,color,boss:id>=15,rarity:id>=15?'Boss':id>=10?'Rare':id>=5?'Uncommon':'Common',radius:id===18?2.85:id>=15?2:id===2||id===10?.85:.61}));
+export const mods=['Increased Health','Increased Speed','Regeneration','Explosive Death','Increased Damage','Shielded','Vampiric','Poisonous','Armored','Enraged'] as const;
+export const perk=(mask:number,i:number)=>Boolean(mask & (1<<i));
+export type EnemySpec=typeof enemies[number];
+export const stack=(e:Enemy,i:number)=>e.stacks?.[i]??Number(perk(e.mask,i));
+export interface Enemy {uid:number; spec:EnemySpec; x:number; z:number; y:number; angle:number; hp:number; max:number; level:number; elite:boolean; mask:number; stacks?:number[]; rare?:boolean; eventTag?:number; cd:number; time:number; hit:number; slow:number; burn:number; attack:number; phase:number; actions:number; dead:number; steer:number;}

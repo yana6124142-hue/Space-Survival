@@ -22,7 +22,7 @@ try{
   const swap=page.getByRole('button',{name:'Сменить оружие',exact:true});
   await swap.waitFor();
   const boxes=[];
-  for(const selector of ['.run-info','.map-frame','.nav-readout','.boss','.event-banner','.gear-toast','.move-pad','.touch-actions','.message','.equipment']){
+  for(const selector of ['.run-info','.map-frame','.nav-readout','.boss','.event-banner','.gear-toast','.move-pad','.touch-actions','.message','.equipment','.camera-controls']){
    const box=await page.locator(selector).boundingBox();assert.ok(box,`${selector} visible at ${width}`);
    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+.01&&box.y+box.height<=height+.01,`${selector} is contained`);
    for(const [other,b] of boxes)assert.ok(!overlaps(box,b),`${selector} overlaps ${other} at ${width}`);

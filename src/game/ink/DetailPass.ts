@@ -80,6 +80,7 @@ export const silhouetteShader = /* glsl */ `
  varying vec2 screenUV;
  uniform sampler2D sceneDepth;
  uniform sampler2D detailDepth;
+ uniform sampler2D detailColor;
  uniform sampler2D detailMeta;
  uniform vec2 outlineUV;
  uniform float nearPlane;
@@ -95,7 +96,9 @@ export const silhouetteShader = /* glsl */ `
   float world=texture2D(sceneDepth,screenUV).x;
   float fg=texture2D(detailDepth,screenUV).x;
   if(inFront(fg,world)){
-   gl_FragColor=vec4(1.,0.,readTag(texture2D(detailMeta,screenUV))/255.,1.);
+   float tag=readTag(texture2D(detailMeta,screenUV));
+   float alpha=solidDetail(tag)?texture2D(detailColor,screenUV).a:1.;
+   gl_FragColor=vec4(alpha,0.,tag/255.,1.);
    return;
   }
   float outline=0.;
@@ -103,7 +106,7 @@ export const silhouetteShader = /* glsl */ `
    vec2 uv=clamp(screenUV+directions[i]*outlineUV,vec2(0.),vec2(1.));
    float tag=readTag(texture2D(detailMeta,uv));
    if(!solidDetail(tag))continue;
-   if(inFront(texture2D(detailDepth,uv).x,min(world,texture2D(sceneDepth,uv).x))){outline=1.;break;}
+   if(inFront(texture2D(detailDepth,uv).x,min(world,texture2D(sceneDepth,uv).x))){outline=max(outline,texture2D(detailColor,uv).a);if(outline>.99)break;}
   }
   gl_FragColor=vec4(0.,outline,0.,1.);
  }`;

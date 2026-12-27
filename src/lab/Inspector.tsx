@@ -56,7 +56,9 @@ export function Inspector({info,pick,worldBuffer,center,clear}:{
     <Row name="Пиксель в буфере">{sample.pixel.join(', ')}</Row>
     <Row name="Индекс ячейки">{sample.world.join(', ')}</Row>
     {!worldBuffer&&<>
-     <Row name="Знак мира">{letter(sample.ink[3])}</Row>
+     <Row name="Знак мира">{letter(sample.ink[3])}
+      {sample.strokeMix[1]>0&&sample.strokeMix[0]!==sample.ink[3]&&` → ${letter(sample.strokeMix[0])} (${Math.round(sample.strokeMix[1]/255*100)}%)`}
+     </Row>
      <Row name="Краска"><Rgb channels={sample.ink}/></Row>
      <Row name="Бумага"><Rgb channels={sample.paper}/></Row>
     </>}

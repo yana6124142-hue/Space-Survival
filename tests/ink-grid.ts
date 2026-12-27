@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {cameraZoom,wheelZoom} from '../src/game/CameraZoom';
 import {addressAt,inkLayout,type InkFrameLayout} from '../src/game/ink/Grid';
 import {inkCellSize,inkDefaults,inkPreferences} from '../src/game/InkCapture';
 import {difference,statsOf,type PixelFrame} from '../src/lab/FrameDiff';
@@ -6,8 +7,7 @@ import {firstSettings,inkFor,sceneFor,scenes,selectScene,viewportFor,viewports} 
 
 import {queryForSettings,settingsFromQuery,shareUrl} from '../src/lab/Share';
 
-const camera={x:0,z:0,fov:44};
-const {world,detail}=inkLayout([780,1688],2,6,camera);
+const {world,detail}=inkLayout([780,1688],2,6);
 assert.deepEqual(world.cell,[12,18]);
 assert.deepEqual(detail.cell,[6,9]);
 assert.deepEqual(world.offset,[0,0]);
@@ -17,7 +17,7 @@ assert.deepEqual(detail.size,[132,190]);
 const widths=[360,390,430,1024];
 const heights=[320,740,844,932];
 const ratios=[1,1.25,1.5,2,3];
-const cameras=[camera,{x:12,z:-8,fov:50},{x:-128.39,z:299.8,fov:38}];
+
 
 function validAddress(layout:InkFrameLayout,u:number,v:number){
  const address=addressAt(layout,u,v);
@@ -42,28 +42,25 @@ for(const dpr of ratios){
  for(const [i,width] of widths.entries()){
   for(let setting=5;setting<=9;setting++){
    const native=[Math.round(width*dpr),Math.round(heights[i]*dpr)] as const;
-   const layouts=cameras.map(camera=>inkLayout(native,dpr,setting,camera));
+   const layout=inkLayout(native,dpr,setting);
    const [w,h]=inkCellSize(setting);
-   assert.deepEqual(layouts[0].world.cell,[Math.round(w*dpr),Math.round(h*dpr)]);
-   for(const layout of layouts){
-    assert.deepEqual(layout.world.cell,layouts[0].world.cell,'camera cannot change the physical grid pitch');
-    assert.deepEqual(layout.detail.cell,layouts[0].detail.cell);
-    for(const u of [0,.01,.25,.5,.77,.999,1])for(const v of [0,.12,.6,.75,.94,1])validAddress(layout,u,v);
-    assert.equal(addressAt(layout,-.1,.5),null);
-    assert.equal(addressAt(layout,1.1,.5),null);
-    assert.equal(addressAt(layout,.1,NaN),null);
-   }
+   assert.deepEqual(layout.world.cell,[Math.round(w*dpr),Math.round(h*dpr)]);
+   assert.deepEqual(layout.world.offset,[0,0],'the CSS lattice is fixed to the screen');
+   for(const u of [0,.01,.25,.5,.77,.999,1])for(const v of [0,.12,.6,.75,.94,1])validAddress(layout,u,v);
+   assert.equal(addressAt(layout,-.1,.5),null);
+   assert.equal(addressAt(layout,1.1,.5),null);
+   assert.equal(addressAt(layout,.1,NaN),null);
   }
  }
 }
-const base=inkLayout([400,280],1,6,camera);
+const base=inkLayout([400,280],1,6);
 assert.deepEqual(addressAt(base,0,0)?.pixel,[0,279]);
 assert.deepEqual(addressAt(base,1,1)?.pixel,[399,0]);
 assert.deepEqual(addressAt(base,0,1)?.world,[1,1]);
 assert.deepEqual(addressAt(base,0,1)?.detail,[1,1]);
 assert.deepEqual(addressAt(base,0,1)?.world,addressAt(base,5/400,1)?.world);
 assert.notDeepEqual(addressAt(base,0,1)?.world,addressAt(base,6/400,1)?.world);
-console.log('PASS native DPR grid, resize, negative camera offsets, and texel addressing');
+console.log('PASS native DPR grid, resize, fixed lattice, and texel addressing');
 
 const prefs=inkPreferences({mode:'silhouette',cell:7});
 assert.equal(prefs.mode,'silhouette');
@@ -136,3 +133,15 @@ assert.equal(url.searchParams.has('unexpected'),false);
 assert.equal(url.hash,'');
 assert.deepEqual(settingsFromQuery(url.search),shared);
 console.log('PASS shareable lab settings, validation and no persistence side effects');
+
+assert.equal(cameraZoom(undefined),1);
+assert.equal(cameraZoom(Infinity),1);
+assert.equal(cameraZoom(0),.72);
+assert.equal(cameraZoom(3),1.5);
+assert.equal(cameraZoom(1.001),1);
+assert.equal(wheelZoom(-420,0),.20);
+assert.ok(wheelZoom(3,1)<0);
+assert.ok(wheelZoom(-.5,2)>0);
+assert.equal(inkPreferences({color:false}).color,false);
+assert.equal(inkPreferences({}).color,true);
+console.log('PASS camera zoom constraints, wheel normalization, and palette migration');

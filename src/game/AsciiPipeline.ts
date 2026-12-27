@@ -20,20 +20,20 @@ const modes={final:0,depth:1,normal:2,edges:3,material:4,silhouette:5,emission:6
  * two tiny cell-classification targets, then a native-resolution atlas blit. */
 export class AsciiPipeline{
  readonly capture={value:0};
- private world=target(true,2);private details=target(true,2);private low=target(false,2);private fine=target(false,2);private glow=target();private mask=target();
+ private world=target(true,2);private details=target(true,2);private low=target(false,3);private fine=target(false,2);private glow=target();private mask=target();
  private font=buildInkAtlas();private scene=new T.Scene();private camera=new T.Camera();
  private geometry=new T.PlaneGeometry(2,2);private quad:T.Mesh;
  private clearColor=new T.Color();private size=new T.Vector2();private inverse=new T.Matrix4();private lamp=new T.Vector2();
  private outlineUV=new T.Vector2();private worldCell=new T.Vector2();private detailCell=new T.Vector2();private worldOffset=new T.Vector2();private detailOffset=new T.Vector2();
  private data={sceneDepth:{value:this.world.depthTexture},sceneColor:{value:this.world.texture},sceneMeta:{value:this.world.textures[1]},
   resolution:{value:this.size}, inverseVP:{value:this.inverse},lamp:{value:this.lamp},lampRadius:{value:7},exposure:{value:1.2},
-  nearPlane:{value:.1},farPlane:{value:140},contrast:{value:1},threshold:{value:.35},debugMode:{value:0},renderGlow:{value:false}};
+  nearPlane:{value:.1},farPlane:{value:140},contrast:{value:1},threshold:{value:.35},debugMode:{value:0},renderGlow:{value:false},colorInk:{value:true}};
  private lowMat=this.material(worldShader,{...this.data,cell:{value:this.worldCell},offset:{value:this.worldOffset}});
  private fineMat=this.material(detailShader,{...this.data,cell:{value:this.detailCell},offset:{value:this.detailOffset},detailColor:{value:this.details.texture},detailDepth:{value:this.details.depthTexture},detailMeta:{value:this.details.textures[1]}});
  private glowMat=this.material(glowShader,{...this.data,cell:{value:this.detailCell},offset:{value:this.detailOffset},sources:{value:this.fine.textures[1]}});
- private maskMat=this.material(silhouetteShader,{...this.data,detailDepth:{value:this.details.depthTexture},detailMeta:{value:this.details.textures[1]},outlineUV:{value:this.outlineUV}});
+ private maskMat=this.material(silhouetteShader,{...this.data,detailDepth:{value:this.details.depthTexture},detailMeta:{value:this.details.textures[1]},detailColor:{value:this.details.texture},outlineUV:{value:this.outlineUV}});
  private finalMat=this.material(outputShader,{...this.data,silhouette:{value:this.mask.texture},glow:{value:this.glow.texture},worldCell:{value:this.worldCell},detailCell:{value:this.detailCell},worldOffset:{value:this.worldOffset},detailOffset:{value:this.detailOffset},
-  worldCells:{value:this.low.texture},worldPaper:{value:this.low.textures[1]},detailCells:{value:this.fine.texture},fontAtlas:{value:this.font}});
+  worldCells:{value:this.low.texture},worldPaper:{value:this.low.textures[1]},worldMix:{value:this.low.textures[2]},detailCells:{value:this.fine.texture},fontAtlas:{value:this.font}});
  private all=[this.lowMat,this.fineMat,this.glowMat,this.maskMat,this.finalMat];
  lastMode=0;
  frame:InkFrameLayout|null=null;
@@ -44,7 +44,7 @@ export class AsciiPipeline{
   const device=this.renderer.getDrawingBufferSize(this.size),w=device.x,h=device.y;
   if(w<2||h<2)return;
   const dpr=this.renderer.getPixelRatio();
-  const layout=this.frame=inkLayout([w,h],dpr,settings.cell,{x:camera.position.x,z:camera.position.z,fov:camera.fov});
+  const layout=this.frame=inkLayout([w,h],dpr,settings.cell);
   this.worldCell.set(...layout.world.cell);this.detailCell.set(...layout.detail.cell);
   this.worldOffset.set(...layout.world.offset);this.detailOffset.set(...layout.detail.offset);
   this.world.setSize(Math.max(2,Math.round(w*scale)),Math.max(2,Math.round(h*scale)));
@@ -58,7 +58,7 @@ export class AsciiPipeline{
   this.lamp.set(player.x,player.z);
   this.data.nearPlane.value=camera.near;this.data.farPlane.value=camera.far;
   this.data.exposure.value=this.renderer.toneMappingExposure;this.data.lampRadius.value=settings.light;
-  this.data.contrast.value=settings.contrast;this.data.threshold.value=settings.edge;this.data.debugMode.value=this.lastMode=modes[settings.mode];
+  this.data.colorInk.value=settings.color!==false;this.data.contrast.value=settings.contrast;this.data.threshold.value=settings.edge;this.data.debugMode.value=this.lastMode=modes[settings.mode];
   const withDetail=this.lastMode===0||this.lastMode>=5;
   const withGlow=this.data.renderGlow.value=withDetail&&(hasEmitters||this.lastMode===6);
   if(withGlow)this.glow.setSize(...layout.detail.size);
@@ -99,7 +99,7 @@ export class AsciiPipeline{
   const mask=indices.pixel.map((p,i)=>Math.floor((p+.5)*(i===0?this.mask.width:this.mask.height)/this.frame!.native[i])) as [number,number];
   return {
    ...indices,
-   ink:read(this.low,...indices.world),paper:read(this.low,...indices.world,1),
+   ink:read(this.low,...indices.world),paper:read(this.low,...indices.world,1),strokeMix:read(this.low,...indices.world,2),
    detail:detailed?read(this.fine,...indices.detail):null,
    mask:detailed?read(this.mask,...mask):null,
    halo:this.data.renderGlow.value?read(this.glow,...indices.detail):null,

@@ -14,14 +14,20 @@ export class TidalWater{
  void main(){
   vec2 p=worldXZ;float bank=abs(p.y-riverZ(p.x))/riverWidth(p.x);
   float bridge=smoothstep(1.35,1.57,abs(p.x-bridgeX(p.x)));
+  float interior=(1.-smoothstep(.87,1.06,bank))*bridge;
+  if(inkCapture>.5){
+   if(interior<.39)discard;
+   float bands=.5+.5*sin(p.x*.59+p.y*.86);
+   asciiSurface=surfaceData(vec3(0.,1.,0.),${InkId.water}.);
+   gl_FragColor=vec4(mix(vec3(.015,.075,.112),vec3(.032,.17,.22),bands*.48+bank*.16),1.);
+   return;
+  }
   vec2 flow=vec2(p.x*4.3+time*1.7,(p.y-riverZ(p.x))*5.5+sin(p.x*2.+time)*.27);
   float cell=fract(sin(dot(floor(flow),vec2(17.7,91.3)))*42421.7);
   float waves=glyph(flow)*smoothstep(.37,.82,cell);
   float foam=smoothstep(.64,.96,bank)*smoothstep(.43,.68,sin(p.x*3.1+p.y*1.3+time*2.)*.5+.5);
   float current=pow(.5+.5*sin(p.x*.77+sin(p.y*.81)*2.-time*1.5),4.);
   vec3 col=vec3(.014,.059,.082)+vec3(.033,.127,.136)*(waves*.56+foam*.85+current*.60);
-  float interior=(1.-smoothstep(.87,1.06,bank))*bridge;
-  if(inkCapture>.5&&interior<.39)discard;
   asciiSurface=surfaceData(vec3(0.,1.,0.),${InkId.water}.);
   gl_FragColor=vec4(col,interior*(.47+.25*waves+.13*foam));
   #include <tonemapping_fragment>

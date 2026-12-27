@@ -13,27 +13,19 @@ export type InkFrameLayout = {
  readonly detail: Grid;
 };
 
-const mod=(value:number,base:number)=>((value%base)+base)%base;
-
-function grid(native:Pair,cell:Pair,shift:Pair):Grid{
- return {
-  cell,
-  offset:[Math.floor(mod(shift[0],cell[0])),Math.floor(mod(shift[1],cell[1]))],
-  size:[Math.ceil(native[0]/cell[0])+2,Math.ceil(native[1]/cell[1])+2],
- };
+function grid(native:Pair,cell:Pair):Grid{
+ return {cell,offset:[0,0],size:[Math.ceil(native[0]/cell[0])+2,Math.ceil(native[1]/cell[1])+2]};
 }
 
-/** Both grids align with native pixel boundaries. Distinct modulo offsets
- * preserve each cell size during movement, including negative world positions. */
-export function inkLayout(native:Pair,dpr:number,cellSetting:number,camera:Readonly<{x:number;z:number;fov:number}>):InkFrameLayout{
+/** Anchor glyphs to screen pixels; the world-space patterns move behind the
+ * lattice. A camera nudge cannot move every stroke at once. */
+export function inkLayout(native:Pair,dpr:number,cellSetting:number):InkFrameLayout{
  const [width,height]=inkCellSize(cellSetting);
- const pixelPerUnit=native[1]/(Math.tan(camera.fov*Math.PI/360)*57);
- const shift:Pair=[camera.x*pixelPerUnit,-camera.z*pixelPerUnit*.71];
  const pixel=(value:number)=>Math.max(1,Math.round(value*dpr));
  return {
   native,dpr,
-  world:grid(native,[pixel(width),pixel(height)],shift),
-  detail:grid(native,[pixel(Math.max(3,width*.51)),pixel(Math.max(4,height*.51))],shift),
+  world:grid(native,[pixel(width),pixel(height)]),
+  detail:grid(native,[pixel(Math.max(3,width*.51)),pixel(Math.max(4,height*.51))]),
  };
 }
 

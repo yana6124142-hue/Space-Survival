@@ -2,7 +2,7 @@ import {InkId} from '../InkCapture';
 import {depthFunction,glowEncoding,visibility} from './SharedGLSL';
 
 export const outputShader=`varying vec2 screenUV;
- uniform sampler2D silhouette;uniform sampler2D worldCells;uniform sampler2D worldPaper;uniform sampler2D detailCells;uniform sampler2D fontAtlas;uniform sampler2D glow;uniform sampler2D sceneDepth;
+ uniform sampler2D silhouette;uniform sampler2D worldCells;uniform sampler2D worldPaper;uniform sampler2D worldMix;uniform sampler2D detailCells;uniform sampler2D fontAtlas;uniform sampler2D glow;uniform sampler2D sceneDepth;
  uniform vec2 resolution;uniform vec2 worldCell;uniform vec2 detailCell;uniform vec2 worldOffset;uniform vec2 detailOffset;
  uniform int debugMode;
  uniform bool renderGlow;
@@ -26,7 +26,9 @@ export const outputShader=`varying vec2 screenUV;
   vec3 background=lookup(worldPaper,w).rgb;
   float depth=texture2D(sceneDepth,screenUV).x;
   if(depth>=.999999&&g<=0.)background=mix(vec3(.086,.133,.161),vec3(.098,.158,.171),smoothstep(.35,.92,screenUV.y)*.48);
-  vec3 color=mix(background,tint,mark(g,fract(w)));
+  vec2 stroke=lookup(worldMix,w).rg;
+  float coverage=mix(mark(g,fract(w)),mark(floor(stroke.r*255.+.5),fract(w)),stroke.g);
+  vec3 color=mix(background,tint,coverage);
   vec4 actor=lookup(detailCells,d);float fg=floor(actor.a*255.+.5);
   vec3 mask=texture2D(silhouette,screenUV).rgb;
   vec4 halo=renderGlow?lookup(glow,d):vec4(0.);
@@ -37,13 +39,13 @@ export const outputShader=`varying vec2 screenUV;
    gl_FragColor=vec4(mask.r>.5?key:mask.g>.5?vec3(.30,.37,.42):vec3(.035,.043,.052),1.);return;
   }
   if(debugMode==6){gl_FragColor=vec4(light,1.);return;}
-  color+=light*(.34+.13*mark(g,fract(w)))*(1.-color*.56);
-  if(mask.g>.5)color=vec3(.026,.018,.021);
-  if(mask.r>.5){
+  color+=light*(.27+.10*coverage)*(1.-color*.56);
+  color=mix(color,vec3(.026,.018,.021),mask.g);
+  if(mask.r>.01){
    if(solidDetail(tag)){
     vec3 interior=tag==10.?vec3(.30,.040,.066):tag==11.?vec3(.28,.17,.041):vec3(.14,.126,.126);
     float shape=mark(fg,fract(d));
-    color=mix(interior+actor.rgb*.16,actor.rgb,shape*.89);
+    color=mix(color,mix(interior+actor.rgb*.16,actor.rgb,shape*.89),mask.r);
    }else if(tag==${InkId.emissive}.){
     float core=fg>0.?mark(fg,fract(d)):0.;
     color=mix(color,max(actor.rgb,vec3(.88,.78,.57)),.47+.53*core);

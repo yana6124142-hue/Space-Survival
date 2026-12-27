@@ -31,3 +31,15 @@
  .hud:has(.boss) .gear-toast{top:calc(var(--hud-top) + 94px)}.hud:has(.event-banner) .gear-toast{top:calc(var(--hud-top) + 89px)}.hud:has(.boss):has(.event-banner) .gear-toast{top:calc(var(--hud-top) + 138px)}
  .hud .fps-badge{top:calc(var(--hud-top) + 151px);left:auto;right:var(--hud-side);font-size:8px}
 }
+
+.hud .camera-controls{position:absolute;top:337px;right:22px;display:flex;gap:3px;align-items:center}
+.hud .camera-controls button{height:36px;min-width:36px;padding:0 5px;color:var(--accent);font:600 10px var(--font-mono);touch-action:manipulation;cursor:pointer}
+.hud .camera-controls button:disabled{color:var(--muted-foreground);opacity:.56;cursor:default}
+.hud .life-status[data-low=true] label,.hud .life-status[data-low=true] b{color:#ff9298}
+@media(max-width:810px){.hud .camera-controls{top:300px;right:12px}}
+@media(max-width:620px){
+ .hud .camera-controls{top:calc(var(--hud-top) + 153px);right:var(--hud-side);width:88px;display:grid;grid-template-columns:1fr 1fr;gap:0}
+ .hud .camera-controls button{height:44px;min-width:0;padding:0;border-radius:0}
+ .hud .camera-controls button:nth-child(2){order:1;height:15px;min-height:15px;grid-column:1 / -1;font-size:9px}
+ .hud .fps-badge{top:calc(var(--hud-top) + 220px)}
+}

@@ -4,6 +4,8 @@ import {surfaceSampling} from './SurfaceSampling';
 
 export const worldShader=`${common}
  layout(location=1) out vec4 asciiPaper;
+ layout(location=2) out vec4 asciiMix;
+ uniform bool colorInk;
  uniform int debugMode;
  ${edgeGLSL}
  ${surfaceSampling}
@@ -13,6 +15,7 @@ export const worldShader=`${common}
   if(m==7)return vec3(.76,.60,.44);if(m==8)return vec3(.90,.62,.20);return vec3(.06,.08,.10);
  }
  void main(){
+  asciiMix=vec4(0.);
   vec2 p=cellCenter(),span=cell*.43;
   Surface surface=representative(p,span);
   if(surface.rawDepth>=.999999){
@@ -26,7 +29,7 @@ export const worldShader=`${common}
   vec3 normal=surface.normal;
   float depth=surface.depth;
   vec3 at=worldAt(surface.uv,surface.rawDepth);
-  float variant=stableHash(floor(at*vec3(.78,.89,.78)));
+  float variant=ground?.44:stableHash(floor(at*vec3(.43,.59,.43)));
   vec3 sampleColor=surface.color,mean=radianceMean(surface,span*.68);
   EdgeSignal geom=readEdge(surface.uv*resolution,span,surface);
   vec2 grad=geom.gradient;
@@ -49,7 +52,15 @@ export const worldShader=`${common}
   if(material==1||material==3)level+=.035+(band-.44)*.21;
   if(material==5)level=.30+lit*.28+band*.10;
   level+=warm*.13-farFog*.16;
-  int glyph=contour?edgeGlyph(grad):chooseGlyph(material,int(clamp(level*5.,0.,4.)),variant);
+  float density=clamp(level*5.-.40,0.,4.);
+  int lane=int(density),glyph=chooseGlyph(material,lane,variant);
+  int next=chooseGlyph(material,lane+1,variant);
+  float mixStroke=smoothstep(.24,.82,fract(density));
+  if(contour){
+   next=edgeGlyph(grad);
+   mixStroke=smoothstep(threshold,threshold+.22,edge);
+  }
+  asciiMix=vec4(float(next)/255.,mixStroke,0.,1.);
   vec3 rockA=vec3(.353,.322,.314),rockB=vec3(.847,.831,.784);
   vec3 dye=display(mix(sampleColor,mean,.69));
   float ao=clamp(geom.proximity*8.0,0.,1.);
@@ -73,7 +84,29 @@ export const worldShader=`${common}
    base=mix(base,vec3(.929,.902,.659),warm*(material==4?.25:.65));
   }
   base=mix(base,vec3(.23,.33,.34),farFog*(material==5?.31:.59));
-  if(contour){base=clamp(base*1.36+vec3(.026),0.,1.);if(material==5)base*=.85;}
+  if(colorInk){
+   vec3 shadow=vec3(.24,.37,.42), highlight=vec3(.68,.84,.89), substrate=vec3(.044,.079,.105);
+   if(material==2){shadow=vec3(.30,.34,.52);highlight=vec3(.77,.73,.98);substrate=vec3(.076,.064,.123);}
+   if(material==3){
+    float moss=smoothstep(.42,.82,bed*.42+mass*.58);
+    shadow=mix(vec3(.49,.34,.20),vec3(.21,.40,.25),moss);
+    highlight=mix(vec3(.93,.71,.43),vec3(.56,.83,.46),moss);
+    substrate=mix(vec3(.117,.074,.038),vec3(.047,.115,.068),moss);
+   }
+   if(material==4){shadow=vec3(.24,.42,.22);highlight=vec3(.61,.94,.45);substrate=vec3(.049,.114,.063);}
+   if(material==5){shadow=vec3(.16,.42,.58);highlight=vec3(.33,.92,.96);substrate=vec3(.035,.17,.24);}
+   if(material==6){shadow=vec3(.28,.46,.55);highlight=vec3(.43,.88,.95);substrate=vec3(.056,.099,.138);}
+   if(material==7){shadow=vec3(.46,.28,.14);highlight=vec3(.94,.67,.36);substrate=vec3(.123,.068,.035);}
+   float face=mix(.61,1.,above)*mix(1.,.53,ao);
+   vec3 natural=mix(shadow,highlight,light*.83)*face;
+   if(material==5)natural=mix(shadow,highlight,.12+geom.waterLip*.27+band*.08);
+   else natural=mix(natural,clamp(natural+(dye-vec3(inkLuma(dye)))*.66,0.,1.),.48);
+   base=mix(base,natural,.82);
+   base=mix(base,vec3(.98,.82,.53)*face,warm*(material==5?.06:.26));
+   paper=mix(paper,substrate,material==5?.91:.83)*mix(.63,1.17,above);
+   paper=mix(paper,vec3(.075,.105,.14),farFog*.52);
+  }
+  if(contour){base=mix(base,clamp(base*1.36+vec3(.026),0.,1.),mixStroke*(material==5?.60:1.));}
   if(ground&&material!=5){float foot=1.-smoothstep(.27,1.12,length((at.xz-lamp-vec2(.12,.17))*vec2(1.,1.20)));base*=1.-.74*foot;paper*=1.-.30*foot;}
   // Paper is cell-constant, never the old color image under the glyphs.
   asciiPaper=vec4(paper,1.);

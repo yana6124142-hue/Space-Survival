@@ -11,3 +11,7 @@
 .ink-debug .scrim{background:#0e0a0b58;backdrop-filter:none}.ink-debug-tag{position:absolute;z-index:3;top:42px;left:50%;transform:translateX(-50%);padding:7px 12px;border:1px solid #b1a38b7a;white-space:nowrap;background:#0e0a0be6;color:#ede6a8;font:500 10px var(--font-mono);pointer-events:none}
 .ink-look .stage canvas:first-child{image-rendering:pixelated}
 .ink-lab-link{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:500 11px var(--font-mono);margin-top:6px;padding:4px 0;text-underline-offset:3px}
+.ink-look.ink-color{--accent:#9de4ed;--warm:#ffd28b;--energy:#87dce9;--border:#8dbcc66e}
+.ink-look.ink-color .hud .run-info,.ink-look.ink-color .hud .camera-controls button{background:#111e27ef;border-color:#8dbcc66e}
+.ink-look.ink-color .hud .equipment .meter:not(.life) i{background:#73d2e0}
+.ink-look.ink-color .hud .equipment .meter.life i{background:#ef6c83}

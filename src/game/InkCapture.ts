@@ -1,11 +1,11 @@
 /** Material tags written alongside the lit scene, independent of texture/lighting. */
 export const InkId={sky:0,stone:1,wall:2,earth:3,leaf:4,water:5,metal:6,wood:7,fx:8,character:9,enemy:10,loot:11,emissive:12} as const;
 export type InkMode='final'|'depth'|'normal'|'edges'|'material'|'silhouette'|'emission';
-export type InkPreferences={enabled:boolean;cell:number;contrast:number;edge:number;light:number;particles:number;mode:InkMode};
-export const inkDefaults:InkPreferences={enabled:true,cell:6,contrast:1.12,edge:.35,light:7,particles:1,mode:'final'};
+export type InkPreferences={enabled:boolean;color?:boolean;cell:number;contrast:number;edge:number;light:number;particles:number;mode:InkMode};
+export const inkDefaults:InkPreferences={enabled:true,color:true,cell:6,contrast:1.12,edge:.35,light:7,particles:1,mode:'final'};
 export function inkPreferences(raw?:Partial<InkPreferences>|null):InkPreferences{
  const scalar=(n:unknown,d:number,lo:number,hi:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):d;
- return {enabled:raw?.enabled!==false,cell:raw?.cell!==undefined&&raw.cell>=5?Math.round(scalar(raw.cell,6,5,9)):6,contrast:scalar(raw?.contrast,1.12,.65,1.75),
+ return {enabled:raw?.enabled!==false,color:raw?.color!==false,cell:raw?.cell!==undefined&&raw.cell>=5?Math.round(scalar(raw.cell,6,5,9)):6,contrast:scalar(raw?.contrast,1.12,.65,1.75),
   edge:scalar(raw?.edge,.35,.16,.95),light:scalar(raw?.light,7,2,15),particles:scalar(raw?.particles,1,0,1.6),
   mode:raw?.mode&&['final','depth','normal','edges','material','silhouette','emission'].includes(raw.mode)?raw.mode:'final'};
 }

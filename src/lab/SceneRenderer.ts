@@ -1,7 +1,8 @@
 import * as T from 'three';
+import {isNightInk} from '../game/InkCapture';
 import {AsciiPipeline} from '../game/AsciiPipeline';
 import {snapshotOf,statsOf,type PixelStats} from './FrameDiff';
-import {inkFor,sceneFor,viewportFor,type LabSettings} from './Presets';
+import {inkFor,sceneFor,viewportFor,fps,type LabSettings} from './Presets';
 import {SceneSet} from './SceneSet';
 
 export type Probe=NonNullable<ReturnType<AsciiPipeline['probe']>>;
@@ -88,11 +89,12 @@ export class SceneRenderer{
   const ink=inkFor(settings);
   const backingW=this.canvas.width,backingH=this.canvas.height;
   const detailScale=ink.enabled?Math.min(.91,1.6/dpr):1;
+  this.scene.botany(isNightInk(ink),ink.light,backingW*detailScale,backingH*detailScale,settings.frame);
   this.scene.update(settings.frame,backingH*detailScale);
   this.renderer.info.reset();
   if(ink.enabled){
    const [x,z]=preset.origin??[0,1];
-   this.pipeline.draw(this.scene.scene,this.camera,{x,z},ink,Math.min(1,1.45/dpr),this.scene.fx,detailScale);
+   this.pipeline.draw(this.scene.scene,this.camera,{x,z},ink,Math.min(1,1.45/dpr),this.scene.fx,detailScale,undefined,settings.frame/fps);
   }else{
    this.camera.layers.enableAll();
    this.renderer.setRenderTarget(null);

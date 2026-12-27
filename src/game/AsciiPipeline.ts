@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {buildInkAtlas} from './InkAtlas';
-import {type InkPreferences} from './InkCapture';
+import {isNightInk,type InkPreferences} from './InkCapture';
 import type {Point} from './Systems';
 import {quad} from './ink/SharedGLSL';
 import {worldShader} from './ink/WorldPass';
@@ -27,12 +27,12 @@ export class AsciiPipeline{
  private outlineUV=new T.Vector2();private worldCell=new T.Vector2();private detailCell=new T.Vector2();private worldOffset=new T.Vector2();private detailOffset=new T.Vector2();
  private data={sceneDepth:{value:this.world.depthTexture},sceneColor:{value:this.world.texture},sceneMeta:{value:this.world.textures[1]},
   resolution:{value:this.size}, inverseVP:{value:this.inverse},lamp:{value:this.lamp},lampRadius:{value:7},exposure:{value:1.2},
-  nearPlane:{value:.1},farPlane:{value:140},contrast:{value:1},threshold:{value:.35},debugMode:{value:0},renderGlow:{value:false},colorInk:{value:true}};
+  nearPlane:{value:.1},farPlane:{value:140},contrast:{value:1},threshold:{value:.35},debugMode:{value:0},renderGlow:{value:false},colorInk:{value:true},nightInk:{value:true},inkTime:{value:0}};
  private lowMat=this.material(worldShader,{...this.data,cell:{value:this.worldCell},offset:{value:this.worldOffset}});
  private fineMat=this.material(detailShader,{...this.data,cell:{value:this.detailCell},offset:{value:this.detailOffset},detailColor:{value:this.details.texture},detailDepth:{value:this.details.depthTexture},detailMeta:{value:this.details.textures[1]}});
  private glowMat=this.material(glowShader,{...this.data,cell:{value:this.detailCell},offset:{value:this.detailOffset},sources:{value:this.fine.textures[1]}});
  private maskMat=this.material(silhouetteShader,{...this.data,detailDepth:{value:this.details.depthTexture},detailMeta:{value:this.details.textures[1]},detailColor:{value:this.details.texture},outlineUV:{value:this.outlineUV}});
- private finalMat=this.material(outputShader,{...this.data,silhouette:{value:this.mask.texture},glow:{value:this.glow.texture},worldCell:{value:this.worldCell},detailCell:{value:this.detailCell},worldOffset:{value:this.worldOffset},detailOffset:{value:this.detailOffset},
+ private finalMat=this.material(outputShader,{...this.data,silhouette:{value:this.mask.texture},detailRadiance:{value:this.details.texture},glow:{value:this.glow.texture},worldCell:{value:this.worldCell},detailCell:{value:this.detailCell},worldOffset:{value:this.worldOffset},detailOffset:{value:this.detailOffset},
   worldCells:{value:this.low.texture},worldPaper:{value:this.low.textures[1]},worldMix:{value:this.low.textures[2]},detailCells:{value:this.fine.texture},fontAtlas:{value:this.font}});
  private all=[this.lowMat,this.fineMat,this.glowMat,this.maskMat,this.finalMat];
  lastMode=0;
@@ -40,7 +40,7 @@ export class AsciiPipeline{
  constructor(private renderer:T.WebGLRenderer){this.quad=new T.Mesh(this.geometry,this.finalMat);this.quad.frustumCulled=false;this.scene.add(this.quad);}
  private material(fragmentShader:string,uniforms:Record<string,T.IUniform>){return new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});}
  private pass(target:T.WebGLRenderTarget|null,material:T.ShaderMaterial){this.quad.material=material;this.renderer.setRenderTarget(target);this.renderer.render(this.scene,this.camera);}
- draw(scene:T.Scene,camera:T.PerspectiveCamera,player:Point,settings:InkPreferences,scale:number,fx:readonly T.Material[],detailRatio?:number,hasEmitters=true){
+ draw(scene:T.Scene,camera:T.PerspectiveCamera,player:Point,settings:InkPreferences,scale:number,fx:readonly T.Material[],detailRatio?:number,hasEmitters=true,inkTime=0){
   const device=this.renderer.getDrawingBufferSize(this.size),w=device.x,h=device.y;
   if(w<2||h<2)return;
   const dpr=this.renderer.getPixelRatio();
@@ -58,6 +58,7 @@ export class AsciiPipeline{
   this.lamp.set(player.x,player.z);
   this.data.nearPlane.value=camera.near;this.data.farPlane.value=camera.far;
   this.data.exposure.value=this.renderer.toneMappingExposure;this.data.lampRadius.value=settings.light;
+  this.data.nightInk.value=isNightInk(settings);this.data.inkTime.value=inkTime;
   this.data.colorInk.value=settings.color!==false;this.data.contrast.value=settings.contrast;this.data.threshold.value=settings.edge;this.data.debugMode.value=this.lastMode=modes[settings.mode];
   const withDetail=this.lastMode===0||this.lastMode>=5;
   const withGlow=this.data.renderGlow.value=withDetail&&(hasEmitters||this.lastMode===6);

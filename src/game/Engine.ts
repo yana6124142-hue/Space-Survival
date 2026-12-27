@@ -1,6 +1,6 @@
 import {cameraZoom} from './CameraZoom';
 import {AsciiPipeline} from './AsciiPipeline';
-import {InkId,inkDefaults} from './InkCapture';
+import {InkId,inkDefaults,isNightInk} from './InkCapture';
 import * as T from 'three';
 import {AsciiVisuals,type Pose} from './AsciiVisuals';
 import {surveyTarget,drawRadar} from './Radar';
@@ -62,12 +62,13 @@ export class Engine{
  }
 
  private recordDiscoveries(){const p=this.profile;let dirty=false;for(const k of this.run.discovery)if(!p.known.includes(k)){p.known.push(k);dirty=true;}if(dirty)Meta.write(p);}
- mode:Mode='menu';run:Run;input:Controls;settings:Settings;private renderer:T.WebGLRenderer;private ascii:AsciiPipeline;private fineMaterials:T.Material[]=[];private scene=new T.Scene();private rig=new CameraRig();private world:Environment3D;private glyph:AsciiVisuals;private drawables:RenderBatch[]=[];private mark:RenderBatch;private shadow:RenderBatch;private sun=new T.DirectionalLight(0xffdcab,2.35);private shadowClock=0;private shadowQuality=-1;private shadowFrame=0;private saveClock=0;private projectile:RenderBatch;private trail:RenderBatch;private ink=inkTexture();private sparks:RenderBatch;private width=0;private high=0;private dpr=1;private previous=0;private accumulator=0;private emit=0;private lightClock=0;private phase=0;private exposure=1.23;private renderDt=0;private raf=0;private fxLight:T.PointLight;private ctx:CanvasRenderingContext2D;private map?:HTMLCanvasElement;private largeMap?:HTMLCanvasElement;private observer:ResizeObserver;private demo:Run;
+ mode:Mode='menu';run:Run;input:Controls;settings:Settings;private renderer:T.WebGLRenderer;private ascii:AsciiPipeline;private fineMaterials:T.Material[]=[];private scene=new T.Scene();private rig=new CameraRig();private world:Environment3D;private glyph:AsciiVisuals;private drawables:RenderBatch[]=[];private mark:RenderBatch;private shadow:RenderBatch;private sun=new T.DirectionalLight(0xffdcab,2.35);private shadowClock=0;private shadowQuality=-1;private shadowFrame=0;private saveClock=0;private projectile:RenderBatch;private helmetLamp:RenderBatch;private trail:RenderBatch;private ink=inkTexture();private sparks:RenderBatch;private width=0;private high=0;private dpr=1;private previous=0;private accumulator=0;private emit=0;private lightClock=0;private phase=0;private exposure=1.23;private renderDt=0;private raf=0;private fxLight:T.PointLight;private ctx:CanvasRenderingContext2D;private map?:HTMLCanvasElement;private largeMap?:HTMLCanvasElement;private observer:ResizeObserver;private demo:Run;
  constructor(private stage:HTMLDivElement,private overlay:HTMLCanvasElement,settings:Settings,private onState:(m:Mode)=>void,private onHUD:(s:Snapshot)=>void,private onEscape:()=>void,onZoom:(delta:number)=>void=()=>{}){this.settings=settings;this.renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});this.ascii=new AsciiPipeline(this.renderer);this.rig.camera.layers.enable(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.23;stage.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Трёхмерная игровая арена');this.scene.background=new T.Color(0x0c1517);this.scene.fog=new T.FogExp2(0x172426,.022);const hemi=new T.HemisphereLight(0xc8ddcf,0x434538,1.42);hemi.layers.enable(1);this.scene.add(hemi);const sun=this.sun;sun.layers.enable(1);sun.position.set(-14,24,10);this.renderer.shadowMap.type=T.PCFShadowMap;sun.shadow.autoUpdate=false;sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.near=.5;sun.shadow.camera.far=67;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00023;sun.shadow.normalBias=.085;this.scene.add(sun,sun.target);this.fxLight=new T.PointLight(0x65d9e8,0,11,2);this.fxLight.layers.enable(1);this.scene.add(this.fxLight);
-  this.world=new Environment3D(this.scene,this.ascii.capture);this.glyph=new AsciiVisuals(this.scene,this.ascii.capture);this.applyProfile();const ring=new T.RingGeometry(.935,1,45);ring.rotateX(-Math.PI/2);this.mark=this.add(ring,360,{side:T.DoubleSide,transparent:true,opacity:.83,depthWrite:false});this.shadow=this.add(new T.CapsuleGeometry(.5,1,2,5),1250,{colorWrite:false,depthWrite:false});this.shadow.mesh.castShadow=true;this.projectile=this.add(new T.OctahedronGeometry(1),1080);this.trail=this.add(new T.BoxGeometry(1,1,1),260,{transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending});this.sparks=this.add(new T.BoxGeometry(1,1,1),1420,{transparent:true,opacity:.72,depthWrite:false,blending:T.AdditiveBlending});
+  this.world=new Environment3D(this.scene,this.ascii.capture);this.glyph=new AsciiVisuals(this.scene,this.ascii.capture);this.applyProfile();const ring=new T.RingGeometry(.935,1,45);ring.rotateX(-Math.PI/2);this.mark=this.add(ring,360,{side:T.DoubleSide,transparent:true,opacity:.83,depthWrite:false});this.shadow=this.add(new T.CapsuleGeometry(.5,1,2,5),1250,{colorWrite:false,depthWrite:false});this.shadow.mesh.castShadow=true;this.projectile=this.add(new T.OctahedronGeometry(1),1080);this.helmetLamp=this.add(new T.OctahedronGeometry(1),1);this.trail=this.add(new T.BoxGeometry(1,1,1),260,{transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending});this.sparks=this.add(new T.BoxGeometry(1,1,1),1420,{transparent:true,opacity:.72,depthWrite:false,blending:T.AdditiveBlending});
   for(const batch of [this.projectile,this.trail,this.sparks])worldInk(batch.mesh.material as T.MeshBasicMaterial,this.ink,'spark',this.ascii.capture,batch===this.sparks?InkId.fx:InkId.emissive);
+  worldInk(this.helmetLamp.mesh.material as T.MeshBasicMaterial,this.ink,'spark',this.ascii.capture,InkId.lamp);
   tagInkEffect(this.mark.mesh.material as T.MeshBasicMaterial,this.ascii.capture);
-  for(const batch of [this.mark,this.projectile,this.trail,this.sparks]){batch.mesh.layers.set(1);this.fineMaterials.push(batch.mesh.material as T.Material);}
+  for(const batch of [this.mark,this.projectile,this.trail,this.sparks,this.helmetLamp]){batch.mesh.layers.set(1);this.fineMaterials.push(batch.mesh.material as T.Material);}
   this.demo=new Run(this.world);this.demo.enemies=[];for(const [id,x,z] of [[0,-4,-6],[4,3,-6],[2,5,-12],[6,-.2,-9],[14,7,-8],[1,-2,-13],[9,3,-17],[5,10,-17],[0,-7,-15]])this.demo.spawn(id,x,z,true);this.demo.player.weapon=1;this.demo.player.angle=.46;this.run=this.demo;this.ctx=overlay.getContext('2d')!;
   this.input=new Controls(stage,()=>this.onEscape(),()=>this.mode==='play',onZoom);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(stage);this.resize();this.raf=requestAnimationFrame(this.loop);
  }
@@ -114,7 +115,14 @@ export class Engine{
    const toe=this.toScreen(p.x,hero.y,p.z),head=this.toScreen(p.x,hero.y+2.77,p.z);
    hero.scale=Math.max(1,52/Math.max(12,Math.abs(head.y-toe.y)));
   }
-  if(!(this.qa?.subject!==undefined&&this.qa.subject>=0)){this.glyph.player.push(hero);this.glyph.weapons[p.weapon].push(hero);this.caster(p.x,hero.y,p.z,.9,2.65,p.angle);}
+  const night=isNightInk(style);
+  if(!(this.qa?.subject!==undefined&&this.qa.subject>=0)){
+   this.glyph.player.push(hero);this.glyph.weapons[p.weapon].push(hero);this.caster(p.x,hero.y,p.z,.9,2.65,p.angle);
+   if(night&&!menu&&!r.dead){
+    const s=hero.scale??1,a=Math.sin(hero.angle),b=Math.cos(hero.angle);
+    this.helmetLamp.put(hero.x+s*(a*.46-b*.19),hero.y+2.64*s,hero.z+s*(b*.46+a*.19),s*.085,s*.073,s*.072,0xffb849);
+   }
+  }
   let visible=0;for(const e of r.enemies){if(!menu&&distance(e,p)>52)continue;view.set(e.x,e.y+1,e.z).project(cam);if(Math.abs(view.x)<1&&Math.abs(view.y)<1&&view.z<1)visible++;if(Math.abs(view.x)>1.23||Math.abs(view.y)>1.32||view.z>1)continue;const alpha=e.dead?clamp(e.dead*1.7,.04,.94):e.spec.kind==='phantom'?.53+Math.sin(e.time*2.9)*.24:1;
    const lod=!menu&&this.qa?.subject===undefined&&e.spec.id<15?(this.qualityTier===2&&visible>0?2:this.qualityTier===1&&r.enemies.length>90&&distance(e,p)>8?1:0):0;this.glyph.draw(e.spec.id,{x:e.x,y:e.y+(e.spec.kind==='phantom'?Math.sin(e.time*4)*.15:0),z:e.z,angle:menu?e.angle+.16:e.angle,step:e.dead?0:menu?-.9:e.time*e.spec.speed*(e.slow>0?.8:1.75),action:e.attack,hit:e.hit,alpha},lod);if(!e.dead&&(e.spec.boss||distance(e,p)<(this.qualityTier===2?4:10)))this.caster(e.x,e.y,e.z,e.spec.radius,e.spec.id===18?5.25:e.spec.boss?4.2:2.05,e.angle);if(e.elite&&!e.dead)this.mark.put(e.x,e.y+.1,e.z,1,1,1,0xa68ae3);
   }
@@ -151,8 +159,11 @@ export class Engine{
 
   }else{for(let i=0;i<Math.round(125*particles);i++){const x=Math.sin(i*2.001)*(.3+i*.17),z=Math.sin(i*3.1)*(.4+i*.26)-4;const y=.4+(1+Math.sin(i*4.1+t*.48))*((i%13)*.27);this.sparks.put(x,y,z,.019,.025,.019,i%6===0?0xf5a03c:0x65d9e8);}}
   const device=this.renderer.getPixelRatio();const detailScale=style.enabled?Math.min(Math.max(.75,this.pixelScale),1.6/device):this.pixelScale;
+  const flowTime=reducedMotion()?0:r.time;
+  this.world.captureWater(night);
+  this.world.drawBotany(night&&!menu&&this.qa?.subject===undefined,p.x,p.z,flowTime,style.light,Math.round(this.width*device*detailScale),Math.round(this.high*device*detailScale));
   this.glyph.flush(this.high*(style.enabled?device:this.dpr)*detailScale*.98);for(const b of this.drawables)b.flush();
-  if(style.enabled)this.ascii.draw(this.scene,cam,p,style,Math.min(this.pixelScale,1.45/device),this.fineMaterials,detailScale,this.projectile.mesh.count+this.trail.mesh.count>0);
+  if(style.enabled)this.ascii.draw(this.scene,cam,p,style,Math.min(this.pixelScale,1.45/device),this.fineMaterials,detailScale,this.projectile.mesh.count+this.trail.mesh.count+this.helmetLamp.mesh.count>0,flowTime);
   else this.renderer.render(this.scene,cam);
   if(!menu&&(!style.enabled||style.mode==='final'))this.paintLabels(style.enabled);
  }

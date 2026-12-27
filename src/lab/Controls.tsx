@@ -65,6 +65,11 @@ export function LabControls({settings,patch,reset}:SettingsProps){
   </fieldset>
   <fieldset className="lab-fieldset" disabled={settings.view==='legacy'}>
    <legend>ASCII</legend>
+   <label className="lab-select">Палитра
+    <select aria-label="Палитра" value={settings.palette} onChange={event=>patch({palette:event.currentTarget.value as LabSettings['palette']})}>
+     <option value="night">Ночная</option><option value="color">Яркая</option><option value="classic">Классическая</option>
+    </select>
+   </label>
    <Range label="Размер ячейки" value={settings.cell} display={`${inkCellSize(settings.cell).join('×')} CSS px`} min={5} max={9} step={1} change={cell=>patch({cell})}/>
    <Range label="Контраст символов" value={settings.contrast} display={decimal(settings.contrast)} min={.65} max={1.75} step={.01} change={contrast=>patch({contrast})}/>
    <Range label="Порог кромки" value={settings.edge} display={decimal(settings.edge)} min={.16} max={.95} step={.01} change={edge=>patch({edge})}/>

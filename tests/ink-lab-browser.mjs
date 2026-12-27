@@ -51,6 +51,10 @@ try{
  assert.ok(first.active>2000,'real scene is drawn');
  await captureB(page);
  assert.match(await page.getByTestId('diff-changed').innerText(),/^0 px/,'fixed frame is bit-stable');
+ await page.getByLabel('Палитра',{exact:true}).selectOption('color');
+ await captureB(page);
+ assert.doesNotMatch(await page.getByTestId('diff-changed').innerText(),/^0 px/,'the palette control changes A/B at the same camera position');
+ await page.getByLabel('Палитра',{exact:true}).selectOption('night');
  await button(page,'Центр').click();
  const probe=page.getByLabel('Показания ячейки',{exact:true});
  assert.match(await probe.innerText(),/390, 843/,'native pixel origin is correct');

@@ -54,7 +54,7 @@ try{
  await mobile.getByLabel('Экранная ASCII-сетка').uncheck();await mobile.getByRole('button',{name:'BACK',exact:true}).tap();
  await mobile.getByRole('button',{name:'RESUME',exact:true}).tap();await mobile.getByTestId('ammo').waitFor();
  const fixture=await browser.newPage({viewport:{width:480,height:320}});check(fixture);
- await fixture.goto(new URL('/tests/ink-fixture.html',url).href);
+ await fixture.goto(new URL('/tests/ink-fixture.html',url).href,{waitUntil:'domcontentloaded',timeout:60_000});
  await fixture.waitForFunction(()=>typeof window.drawInkFixture==='function');
  const [absent,behind,front]=await fixture.evaluate(()=>['absent','behind','front'].map(pose=>window.drawInkFixture(pose)));
  assert.equal(behind,absent,'the blocker fully occludes the fine layer');assert.notEqual(front,absent,'the same glyph layer composites in front of the blocker');

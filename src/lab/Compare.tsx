@@ -19,12 +19,14 @@ function Thumbnail({frame,label}:{frame:PixelFrame;label:string}){
  return <canvas ref={ref} width={frame.width} height={frame.height} aria-label={label}/>;
 }
 
+const paletteNames={night:'ночной',color:'яркий',classic:'классический'};
+
 function ShortFrame({capture,label}:{capture:FrameSnapshot;label:string}){
  const variant=labViews.find(item=>item.id===capture.settings.view)?.title;
  return <figure>
   <Thumbnail frame={capture.image} label={`Кадр ${label}`}/>
   <figcaption>
-   <b>{label} · {variant}</b>
+   <b>{label} · {variant}{capture.settings.view!=='legacy'&&` / ${paletteNames[capture.settings.palette]}`}</b>
    <span>{sceneFor(capture.settings.scene).title} · кадр {capture.settings.frame}</span>
   </figcaption>
  </figure>;

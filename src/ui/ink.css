@@ -15,3 +15,10 @@
 .ink-look.ink-color .hud .run-info,.ink-look.ink-color .hud .camera-controls button{background:#111e27ef;border-color:#8dbcc66e}
 .ink-look.ink-color .hud .equipment .meter:not(.life) i{background:#73d2e0}
 .ink-look.ink-color .hud .equipment .meter.life i{background:#ef6c83}
+/* Quiet chrome gives the night scene the brightest large-area contrast. */
+.ink-look.ink-night{--accent:#bdd6d5;--muted-foreground:#a2b0af;--border:#9eb7c06b}
+.ink-look.ink-night .hud .run-info,.ink-look.ink-night .hud .map-frame,.ink-look.ink-night .hud .equipment,
+.ink-look.ink-night .hud .nav-readout,.ink-look.ink-night .hud .camera-controls button{background:#090d14eb;border-color:#81959d68;color:#e0e4e1}
+.ink-look.ink-night .hud .readout{color:#c4ccca}
+.ink-look.ink-night .hud .equipment .meter:not(.life) i{background:#8ab4af}
+.ink-look.ink-night .hud .touch-actions button{background:#0a1119c9;border-color:#7c8e97a1;color:#ccd8d6}

@@ -1,4 +1,4 @@
-import {firstSettings,labViews,maxFrame,scenes,selectScene,viewports,type LabSettings} from './Presets';
+import {firstSettings,labPalettes,labViews,maxFrame,scenes,selectScene,viewports,type LabSettings} from './Presets';
 
 const round=(value:number)=>Math.round(value*100)/100;
 
@@ -25,6 +25,8 @@ export function settingsFromQuery(query:string):LabSettings{
  const scene=scenes.find(item=>item.id===params.get('scene'));
  const settings=scene?selectScene(firstSettings,scene.id):{...firstSettings};
  const viewport=viewports.find(item=>item.id===params.get('viewport'));
+ const palette=labPalettes.find(p=>p===params.get('palette'));
+ if(palette)settings.palette=palette;
  const mode=labViews.find(item=>item.id===params.get('view'));
  if(viewport)settings.viewport=viewport.id;
  if(mode)settings.view=mode.id;
@@ -37,6 +39,7 @@ export function queryForSettings(settings:LabSettings){
  query.set('scene',settings.scene);
  query.set('viewport',settings.viewport);
  query.set('view',settings.view);
+ query.set('palette',settings.palette);
  for(const key of numbers)query.set(key,String(round(settings[key])));
  return query.toString();
 }

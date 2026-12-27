@@ -225,6 +225,12 @@ export class SceneSet{
   this.ring?.scale.setScalar(1.7+.25*Math.sin(fraction*turn));
  }
 
+ botany(active:boolean,reach:number,width:number,height:number,frame:number){
+  const [x,z]=this.preset.origin??[0,0];
+  this.world?.captureWater(active);
+  this.world?.drawBotany(active,x,z,frame/fps,reach,width,height);
+ }
+
  update(frame:number,backingHeight:number){
   const time=frame/fps;
   const phase=frame/maxFrame;

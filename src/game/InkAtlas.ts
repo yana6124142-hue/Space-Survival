@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Zero is intentionally blank and also encodes absence of a fine-layer cell.
-export const glyphs=[' ','.',',',':',"'",'"','-','_','=','|','/','\\',';','!','+','*','%','8','#','H','&','Y','~','≈','T','M','@','{','}','o','°','x','S','X','0','`','^','I','O','1','–','v','W','N','B','░','V','†'];
+export const glyphs=[' ','.',',',':',"'",'"','-','_','=','|','/','\\',';','!','+','*','%','8','#','H','&','Y','~','≈','T','M','@','{','}','o','°','x','S','X','0','`','^','I','O','1','–','v','W','N','B','░','V','†','c','s','a','q','n','r','u','e','l','i','(',')'];
 const index=(glyph:string)=>glyphs.indexOf(glyph);
 export const atlasWidth=8;
 
@@ -17,6 +17,10 @@ const face:Record<string,number[]>={
  'x':[0,0,17,10,4,10,17],'S':[15,16,16,14,1,1,30],'X':[17,17,10,4,10,17,17],'0':[14,17,19,21,25,17,14],
  '^':[4,10,17,0,0,0,0],'I':[14,4,4,4,4,4,14],'O':[14,17,17,17,17,17,14],'1':[4,12,4,4,4,4,14],
  '–':[0,0,0,31,0,0,0],'v':[0,0,17,17,17,10,4],'W':[17,17,17,21,21,27,17],'N':[17,25,25,21,19,19,17],
+ 'c':[0,0,14,17,16,17,14],'s':[0,0,15,16,14,1,30],'a':[0,0,14,1,15,17,15],
+ 'q':[0,0,15,17,17,15,1],'n':[0,0,30,17,17,17,17],'r':[0,0,22,25,16,16,16],
+ 'u':[0,0,17,17,17,19,13],'e':[0,0,14,17,31,16,14],'l':[4,4,4,4,4,4,6],
+ 'i':[4,0,4,4,4,4,4],'(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],
  'B':[30,17,17,30,17,17,30],'░':[21,10,21,10,21,10,21],'V':[17,17,17,17,17,10,4],'†':[4,4,31,4,4,4,4]
 };
 export function buildInkAtlas(){
@@ -53,3 +57,18 @@ export const edgeGLSL=`int edgeGlyph(vec2 g){
  if(at.y>at.x*2.10)return ${index('|')};
  return t.x*t.y>0.?${index('/')}:${index('\\')};
 }`;
+
+// These lettering groups are independent of the brighter survey palette.
+const nightRamps=[
+ ['   ','..`','.-.','~-.','~≈-'],
+ ['. :','c:s','oar','0sq','8%O'],
+ ['.:.','|i:','nlr','seH','0#8'],
+ ['   ',"'.:",'c..',':o,','s0c'],
+ ['. `','i;l','!|v','nY^','v*Y'],
+ ['   ',". '",'-.~','~≈-','≈~≈'],
+ [':..','+;i','Tr+','eeH','M@0'],
+ ['.:.','ln:','|r!','nqe','H#8'],
+];
+export const nightRampGLSL=`const int nightRamp[120]=int[120](${nightRamps.flatMap(row=>row.flatMap(letters=>[...letters].map(index))).join(',')});
+int nightGlyph(int material,int level,float variant){return nightRamp[clamp(material,0,7)*15+clamp(level,0,4)*3+clamp(int(variant*3.),0,2)];}
+`;

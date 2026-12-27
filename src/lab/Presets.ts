@@ -30,6 +30,7 @@ export const scenes:readonly LabScene[]=[
   id:'river',index:'01',title:'Берег и переправа',label:'Оригинальная карта',
   description:'Начальный участок игры с рекой, мостом и ретранслятором. Камера фиксирована; никаких добавленных стен, противников или эффектов.',
   checks:[
+   'В ночной палитре видны отдельные стебли, а под ними остаётся тёмная земля.',
    'Подложка воды остаётся холодной даже у светлой кромки.',
    'Доски и перила различимы при ячейках от 5×8 до 9×14 CSS px.',
    'Переключение бумаги, глубины и нормалей не сдвигает камеру.',
@@ -80,6 +81,8 @@ export const scenes:readonly LabScene[]=[
 export const sceneFor=(key:SceneKey)=>scenes.find(scene=>scene.id===key)??scenes[0];
 
 export type LabView=InkMode|'legacy';
+export const labPalettes=['night','color','classic'] as const;
+export type LabPalette=typeof labPalettes[number];
 export const labViews:readonly {id:LabView;title:string;hint:string}[]=[
  {id:'final',title:'Итог',hint:'Бумага, знаки, силуэты и свечение в одном кадре.'},
  {id:'legacy',title:'Three.js',hint:'Прямой рендер той же 3D-сцены без экранной ASCII-сетки.'},
@@ -95,6 +98,7 @@ export type LabSettings={
  scene:SceneKey;
  viewport:ViewportId;
  view:LabView;
+ palette:LabPalette;
  frame:number;
  yaw:number;
  zoom:number;
@@ -105,7 +109,7 @@ export type LabSettings={
 };
 
 export const firstSettings:LabSettings={
- scene:'river',viewport:'phone',view:'final',frame:0,yaw:0,zoom:1,
+ scene:'river',viewport:'phone',view:'final',palette:'night',frame:0,yaw:0,zoom:1,
  cell:inkDefaults.cell,contrast:inkDefaults.contrast,edge:inkDefaults.edge,light:inkDefaults.light,
 };
 
@@ -117,6 +121,8 @@ export function inkFor(settings:LabSettings):InkPreferences{
   ...inkDefaults,
   mode:settings.view==='legacy'?'final':settings.view,
   enabled:settings.view!=='legacy',
+  color:settings.palette!=='classic',
+  style:settings.palette==='color'?'color':'night',
   cell:settings.cell,
   edge:settings.edge,
   contrast:settings.contrast,

@@ -8,6 +8,7 @@ export const detailShader = /* glsl */ `${common}
  uniform sampler2D detailDepth;
  uniform sampler2D detailMeta;
  uniform bool renderGlow;
+ uniform bool nightInk;
  layout(location=1) out vec4 emission;
 
  const vec2 offsets[5]=vec2[5](vec2(0.),vec2(.32,.29),vec2(-.32,.29),vec2(.32,-.29),vec2(-.32,-.29));
@@ -16,10 +17,22 @@ export const detailShader = /* glsl */ `${common}
   vec3 iron=mix(vec3(.29,.29,.31),vec3(.96,.94,.88),smoothstep(.12,.95,intensity));
   vec3 ink=mix(iron,pixel,clamp(.26+length(pixel-y)*2.18,.26,.94));
   if(tag==${InkId.character}){
+   if(nightInk){
+    float plane=smoothstep(.16,.97,intensity);
+    float seams=smoothstep(.096,.43,pixel.r-max(pixel.g,pixel.b));
+    vec3 armor=mix(vec3(.29,.33,.40),vec3(.95,.94,.86),plane);
+    return mix(armor,vec3(.81,.25,.23)*(.59+plane*.41),seams);
+   }
    float badge=smoothstep(.07,.32,pixel.r-max(pixel.g,pixel.b));
    return mix(mix(vec3(.53,.55,.60),vec3(.97,.95,.86),smoothstep(.20,.94,intensity)),vec3(.98,.26,.32),badge);
   }
+  if(tag==${InkId.enemy}&&nightInk){
+   vec3 plate=mix(vec3(.23,.15,.20),vec3(.93,.52,.42),smoothstep(.16,.91,intensity));
+   return mix(plate,pixel,.23);
+  }
+  if(tag==${InkId.lamp})return vec3(1.,.83,.48);
   if(tag==${InkId.enemy})return mix(vec3(.63,.15,.22),vec3(1.,.59,.51),smoothstep(.16,.94,intensity));
+  if(tag==${InkId.loot}&&nightInk)return mix(vec3(.49,.33,.13),vec3(.94,.78,.38),smoothstep(.16,.96,intensity));
   if(tag==${InkId.loot})return mix(vec3(.70,.45,.13),vec3(1.,.87,.41),intensity);
   if(tag==${InkId.emissive})return mix(pixel/max(.33,max(pixel.r,max(pixel.g,pixel.b))),vec3(1.,.99,.90),.65);
   if(tag==${InkId.fx})return mix(ink,vec3(1.,.95,.76),.24);
@@ -47,6 +60,7 @@ export const detailShader = /* glsl */ `${common}
    if(c.a<.015)continue;
    float depth=linearDepth(raw);
    int tag=int(readTag(texture2D(detailMeta,uv)));
+   if(tag==${InkId.grass})continue;
    if(tag==0)tag=${InkId.fx};
    samples[i]=c.rgb;
    tags[i]=tag;
@@ -54,10 +68,10 @@ export const detailShader = /* glsl */ `${common}
    // Coverage at the cell center wins among neighbors at nearly equal depths.
    float priority=depth+(i==0?0.:.19);
    if(priority<score){score=priority;winner=i;picked=uv;nearest=raw;}
-   if(renderGlow&&tag==${InkId.emissive}&&depth<54.&&(emission.a==0.||depth<decodeGlowDepth(emission.a))){
+   if(renderGlow&&(tag==${InkId.emissive}||tag==${InkId.lamp})&&depth<54.&&(emission.a==0.||depth<decodeGlowDepth(emission.a))){
     vec3 hue=display(c.rgb);
     float value=max(hue.r,max(hue.g,hue.b));
-    emission=vec4(hue/max(.15,value)*smoothstep(.12,.73,value),encodeGlowDepth(depth));
+    emission=vec4(hue/max(.15,value)*smoothstep(.12,.73,value)*(tag==${InkId.lamp}?.56:1.),encodeGlowDepth(depth));
    }
   }
   if(nearest>=1.){gl_FragColor=vec4(0.);return;}
@@ -71,7 +85,7 @@ export const detailShader = /* glsl */ `${common}
   vec3 at=worldAt(picked,nearest);
   float y=inkLuma(pixel),variant=stableHash(floor(at*vec3(10.,8.,10.)));
   float intensity=clamp((y-.29)*1.89+.32,0.,.999);
-  int ramp=tag==${InkId.enemy}?9:tag==${InkId.loot}?6:tag==${InkId.emissive}?8:tag;
+  int ramp=tag==${InkId.enemy}?9:tag==${InkId.loot}?6:(tag==${InkId.emissive}||tag==${InkId.lamp})?8:tag;
   int glyph=chooseGlyph(ramp,int(intensity*5.),variant);
   gl_FragColor=vec4(characterInk(tag,pixel,y,intensity),float(glyph)/255.);
  }`;

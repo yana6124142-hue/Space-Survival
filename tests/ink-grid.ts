@@ -80,6 +80,8 @@ for(const preset of scenes){
 assert.equal(inkFor({...firstSettings,view:'legacy'}).enabled,false);
 assert.equal(inkFor({...firstSettings,view:'emission'}).mode,'emission');
 assert.equal(inkFor({...firstSettings,cell:9}).cell,9);
+assert.equal(inkFor({...firstSettings,palette:'classic'}).color,false);
+assert.equal(inkFor({...firstSettings,palette:'color'}).style,'color');
 for(const viewport of viewports)assert.equal(viewportFor(viewport.id),viewport);
 console.log('PASS fixture defaults, camera reset and non-persistent render overrides');
 
@@ -121,7 +123,7 @@ assert.equal(stats.brightFraction,.07);
 assert.equal(stats.darkFraction,.93);
 console.log('PASS lab raster statistics, alpha independence, thresholds, and difference bounds');
 
-const shared={...firstSettings,scene:'cover',view:'silhouette',viewport:'tablet',edge:.43,frame:61,yaw:-27,zoom:.90,contrast:1.72,cell:8,light:12} as const;
+const shared={...firstSettings,scene:'cover',view:'silhouette',viewport:'tablet',palette:'color',edge:.43,frame:61,yaw:-27,zoom:.90,contrast:1.72,cell:8,light:12} as const;
 assert.deepEqual(settingsFromQuery(queryForSettings(shared)),shared);
 assert.deepEqual(settingsFromQuery(''),firstSettings);
 assert.equal(settingsFromQuery('?scene=flare').frame,sceneFor('flare').defaultFrame);

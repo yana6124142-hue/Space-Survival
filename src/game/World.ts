@@ -1,3 +1,4 @@
+import {GrassInk} from './ink/GrassInk';
 import * as T from 'three';
 import {hash,rng,clamp,Spatial,type Point} from './Systems';
 import {inkTexture,worldInk} from './WorldInk';
@@ -29,7 +30,14 @@ function bladeGeometry(){
 export class Environment3D{
  chunks=new Map<string,Chunk>(); solids=new Spatial<Prop>(5); props:Prop[]=[]; changed=new Map<string,{open:boolean;hp:number}>(); private key='';private reach=0; private scene:T.Scene;private matGround:T.MeshLambertMaterial;private propMat:T.MeshLambertMaterial;private scatterMat=new T.MeshLambertMaterial({vertexColors:true});
  private shapes=[new T.IcosahedronGeometry(1,1),new T.BoxGeometry(1,1,1),new T.CylinderGeometry(.75,1,1,7),new T.ConeGeometry(1,1,5),new T.OctahedronGeometry(1),new T.TorusGeometry(1,.12,5,10),bladeGeometry()];
+ private grass?:GrassInk;
  private ink=inkTexture();private water:TidalWater;
+ captureWater(enabled:boolean){this.water.material.depthWrite=enabled;}
+ drawBotany(active:boolean,x:number,z:number,time:number,lamp:number,width:number,height:number){
+  if(!active){this.grass?.hide();return;}
+  this.grass??=new GrassInk(this.scene);
+  this.grass.update(x,z,time,lamp,width,height,width/height>1.15);
+ }
  animate(time:number){this.water.clock.value=time;}private colorA=new T.Color();private colorB=new T.Color();private dummy=new T.Object3D();private lights:T.PointLight[]=[];
  constructor(scene:T.Scene,private capture:CaptureSwitch=offCapture){this.scene=scene;this.water=new TidalWater(capture);this.matGround=new T.MeshLambertMaterial({vertexColors:true});this.propMat=new T.MeshLambertMaterial();
   worldInk(this.matGround,this.ink,'ground',capture);worldInk(this.propMat,this.ink,'surface',this.capture);worldInk(this.scatterMat,this.ink,'surface',this.capture);
@@ -149,5 +157,5 @@ export class Environment3D{
  }
  private mergeScatter(pieces:Piece[]){const positions:number[]=[],normals:number[]=[],colors:number[]=[],indices:number[]=[];const v=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3();let offset=0;for(const p of pieces){const shape=this.shapes[p.geo],a=shape.getAttribute('position'),b=shape.getAttribute('normal'),idx=shape.index;this.dummy.position.set(p.x,p.y,p.z);this.dummy.rotation.set(0,p.rot,0);this.dummy.scale.set(p.sx,p.sy,p.sz);this.dummy.updateMatrix();nm.getNormalMatrix(this.dummy.matrix);const c=this.colorA.setHex(p.color);for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(this.dummy.matrix);n.fromBufferAttribute(b,i).applyNormalMatrix(nm);positions.push(v.x,v.y,v.z);normals.push(n.x,n.y,n.z);colors.push(encodeTint(c.r,p.mat??InkId.stone),c.g,c.b);}for(let i=0;i<(idx?.count??a.count);i++)indices.push(offset+(idx?.getX(i)??i));offset+=a.count;}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);return new T.Mesh(geo,this.scatterMat);}
  private batch(pieces:Piece[]){const root=new T.Group();for(let k=0;k<this.shapes.length;k++){const entries=pieces.filter(p=>p.geo===k);if(!entries.length)continue;const mesh=new T.InstancedMesh(this.shapes[k],this.propMat,entries.length);entries.forEach((p,id)=>{this.dummy.position.set(p.x,p.y,p.z);this.dummy.rotation.set(0,p.rot,0);this.dummy.scale.set(p.sx,p.sy,p.sz);this.dummy.updateMatrix();mesh.setMatrixAt(id,this.dummy.matrix);const tint=this.colorA.setHex(p.color);tint.r=encodeTint(tint.r,p.mat??InkId.stone);mesh.setColorAt(id,tint);});mesh.computeBoundingSphere();mesh.castShadow=k!==5;mesh.receiveShadow=true;root.add(mesh);}return root;}
- dispose(){this.reset();this.shapes.forEach(s=>s.dispose());this.matGround.dispose();this.propMat.dispose();this.scatterMat.dispose();this.ink.dispose();this.water.material.dispose();this.lights.forEach(l=>this.scene.remove(l));}
+ dispose(){this.grass?.dispose();this.reset();this.shapes.forEach(s=>s.dispose());this.matGround.dispose();this.propMat.dispose();this.scatterMat.dispose();this.ink.dispose();this.water.material.dispose();this.lights.forEach(l=>this.scene.remove(l));}
 }

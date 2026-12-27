@@ -10,3 +10,4 @@
 @media(max-width:730px){.ink-look.view-menu .mission h1{font-size:clamp(42px,12.7vw,76px);letter-spacing:-.105em}.ink-look.view-menu .vignette{background:linear-gradient(0deg,#0e0a0b 2%,#0e0a0beb 32%,#0e0a0ba0 50%,transparent 72%,#0e0a0b29 99%)}}
 .ink-debug .scrim{background:#0e0a0b58;backdrop-filter:none}.ink-debug-tag{position:absolute;z-index:3;top:42px;left:50%;transform:translateX(-50%);padding:7px 12px;border:1px solid #b1a38b7a;white-space:nowrap;background:#0e0a0be6;color:#ede6a8;font:500 10px var(--font-mono);pointer-events:none}
 .ink-look .stage canvas:first-child{image-rendering:pixelated}
+.ink-lab-link{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:500 11px var(--font-mono);margin-top:6px;padding:4px 0;text-underline-offset:3px}

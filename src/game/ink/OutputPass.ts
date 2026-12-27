@@ -1,0 +1,54 @@
+import {InkId} from '../InkCapture';
+import {depthFunction,glowEncoding,visibility} from './SharedGLSL';
+
+export const outputShader=`varying vec2 screenUV;
+ uniform sampler2D silhouette;uniform sampler2D worldCells;uniform sampler2D worldPaper;uniform sampler2D detailCells;uniform sampler2D fontAtlas;uniform sampler2D glow;uniform sampler2D sceneDepth;
+ uniform vec2 resolution;uniform vec2 worldCell;uniform vec2 detailCell;uniform vec2 worldOffset;uniform vec2 detailOffset;
+ uniform int debugMode;
+ uniform bool renderGlow;
+ uniform float nearPlane;uniform float farPlane;
+ ${depthFunction}
+ ${glowEncoding}
+ ${visibility}
+ vec4 lookup(sampler2D cells,vec2 p){ivec2 hi=textureSize(cells,0)-1;return texelFetch(cells,clamp(ivec2(floor(p))+1,ivec2(0),hi),0);}
+ float mark(float glyph,vec2 f){
+  vec2 tile=vec2(mod(glyph,8.),floor(glyph/8.));
+  float x=clamp((f.x-.10)/.80,0.,1.),y=clamp((1.-f.y-.092)/.816,0.,1.);
+  float space=step(.10,f.x)*step(f.x,.90)*step(.092,f.y)*step(f.y,.908);
+  return texture2D(fontAtlas,(tile+vec2(x,y)*.999)/8.).r*space;
+ }
+ void main(){
+  vec2 w=(gl_FragCoord.xy+worldOffset)/worldCell,d=(gl_FragCoord.xy+detailOffset)/detailCell;
+  vec4 a=lookup(worldCells,w);
+  if(debugMode>0&&debugMode<5){gl_FragColor=vec4(a.rgb,1.);return;}
+  float g=floor(a.a*255.+.5);
+  vec3 tint=a.rgb;
+  vec3 background=lookup(worldPaper,w).rgb;
+  float depth=texture2D(sceneDepth,screenUV).x;
+  if(depth>=.999999&&g<=0.)background=mix(vec3(.086,.133,.161),vec3(.098,.158,.171),smoothstep(.35,.92,screenUV.y)*.48);
+  vec3 color=mix(background,tint,mark(g,fract(w)));
+  vec4 actor=lookup(detailCells,d);float fg=floor(actor.a*255.+.5);
+  vec3 mask=texture2D(silhouette,screenUV).rgb;
+  vec4 halo=renderGlow?lookup(glow,d):vec4(0.);
+  vec3 light=halo.a>0.&&decodeGlowDepth(halo.a)<linearDepth(depth)+.17?halo.rgb:vec3(0.);
+  float tag=floor(mask.b*255.+.5);
+  if(debugMode==5){
+   vec3 key=tag==${InkId.enemy}.?vec3(.98,.22,.31):tag==${InkId.character}.?vec3(.91,.90,.72):tag==${InkId.loot}.?vec3(1.,.72,.21):vec3(.24,.78,.88);
+   gl_FragColor=vec4(mask.r>.5?key:mask.g>.5?vec3(.30,.37,.42):vec3(.035,.043,.052),1.);return;
+  }
+  if(debugMode==6){gl_FragColor=vec4(light,1.);return;}
+  color+=light*(.34+.13*mark(g,fract(w)))*(1.-color*.56);
+  if(mask.g>.5)color=vec3(.026,.018,.021);
+  if(mask.r>.5){
+   if(solidDetail(tag)){
+    vec3 interior=tag==10.?vec3(.30,.040,.066):tag==11.?vec3(.28,.17,.041):vec3(.14,.126,.126);
+    float shape=mark(fg,fract(d));
+    color=mix(interior+actor.rgb*.16,actor.rgb,shape*.89);
+   }else if(tag==${InkId.emissive}.){
+    float core=fg>0.?mark(fg,fract(d)):0.;
+    color=mix(color,max(actor.rgb,vec3(.88,.78,.57)),.47+.53*core);
+   }else if(fg>0.)color=mix(color,actor.rgb,mark(fg,fract(d))*.98);
+  }
+  vec2 edge=screenUV-.5;float vignette=1.-smoothstep(.20,.73,length(edge*vec2(1.,.88)))*.38;
+  gl_FragColor=vec4(color*vignette,1.);
+ }`;

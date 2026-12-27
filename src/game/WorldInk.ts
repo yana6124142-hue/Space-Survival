@@ -20,12 +20,12 @@ export function inkTexture(){
  const tex=new T.DataTexture(bytes,size,size);tex.magFilter=T.NearestFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
 }
 
-export function worldInk(mat:T.MeshLambertMaterial|T.MeshBasicMaterial,texture:T.Texture,mode:'ground'|'surface'|'spark',capture:CaptureSwitch=offCapture){
- mat.customProgramCacheKey=()=>`world-ink-v4:${mode}`;
+export function worldInk<M extends T.MeshLambertMaterial|T.MeshBasicMaterial>(mat:M,texture:T.Texture,mode:'ground'|'surface'|'spark',capture:CaptureSwitch=offCapture,effectTag:number=InkId.fx){
+ mat.customProgramCacheKey=()=>`world-ink-v5:${mode}:${effectTag}`;
  mat.onBeforeCompile=shader=>{
   shader.uniforms.inkAtlas={value:texture};shader.uniforms.inkCapture=capture;
   shader.vertexShader=`varying vec3 glyphWorld; varying vec3 glyphLocal; varying float glyphId;\n`+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
-  glyphId=${mode==='spark'?InkId.fx:mode==='ground'?InkId.earth:InkId.stone}.;
+  glyphId=${mode==='spark'?effectTag:mode==='ground'?InkId.earth:InkId.stone}.;
   ${mode==='surface'?`#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
     float encodedId=floor(vColor.r);if(encodedId>=1.){glyphId=encodedId;vColor.r=(vColor.r-encodedId)/.99;}
   #endif`:''}

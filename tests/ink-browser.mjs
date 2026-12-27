@@ -31,6 +31,21 @@ try{
    assert.ok(!picture.equals(await surface.screenshot()),'fine character layer contributes to the image');
   }
  }
+ // Same paused game, no HUD or animation: only the large visual impact changes.
+ await p.evaluate(()=>{
+  const e=window.__arenaQA;
+  e.run.bursts=[];
+  e.setSettings({...e.settings,ink:{...e.settings.ink,enabled:true,mode:'emission'}});
+ });
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const idleEmission=await surface.screenshot();
+ await p.evaluate(()=>{
+  const e=window.__arenaQA;
+  e.run.burst({x:e.run.player.x+1.3,z:e.run.player.z-.4},0xffae58,4);
+  e.setSettings(e.settings);
+ });
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ assert.ok(!idleEmission.equals(await surface.screenshot()),'large impacts in the real game have an emissive core');
  await overlay.evaluate(el=>el.remove());await btn('RESUME').click();await p.getByTestId('ammo').waitFor();await p.close();
  const mobile=await browser.newPage({...devices['iPhone 13'],reducedMotion:'reduce'});check(mobile);
  await mobile.goto(url);await mobile.getByRole('button',{name:'START GAME',exact:true}).tap();await mobile.getByTestId('life').waitFor();

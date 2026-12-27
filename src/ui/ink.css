@@ -9,3 +9,4 @@
 .ink-look .scrim .dialog{background:#11101af2;border-color:#a49e8e7a}.ink-look .scrim .dialog h2{font-family:var(--font-mono);letter-spacing:-.07em}.ink-look .scrim .dialog .primary{background:#ede6a8;color:#151010;border-color:#ede6a8}.ink-look .scrim .dialog .secondary{background:#171517;border-color:#a49e8e60}.ink-look .dialog-tag{color:#dfd2a1}
 @media(max-width:730px){.ink-look.view-menu .mission h1{font-size:clamp(42px,12.7vw,76px);letter-spacing:-.105em}.ink-look.view-menu .vignette{background:linear-gradient(0deg,#0e0a0b 2%,#0e0a0beb 32%,#0e0a0ba0 50%,transparent 72%,#0e0a0b29 99%)}}
 .ink-debug .scrim{background:#0e0a0b58;backdrop-filter:none}.ink-debug-tag{position:absolute;z-index:3;top:42px;left:50%;transform:translateX(-50%);padding:7px 12px;border:1px solid #b1a38b7a;white-space:nowrap;background:#0e0a0be6;color:#ede6a8;font:500 10px var(--font-mono);pointer-events:none}
+.ink-look .stage canvas:first-child{image-rendering:pixelated}

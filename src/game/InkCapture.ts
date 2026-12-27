@@ -1,14 +1,16 @@
 /** Material tags written alongside the lit scene, independent of texture/lighting. */
-export const InkId={sky:0,stone:1,wall:2,earth:3,leaf:4,water:5,metal:6,wood:7,fx:8,character:9} as const;
+export const InkId={sky:0,stone:1,wall:2,earth:3,leaf:4,water:5,metal:6,wood:7,fx:8,character:9,enemy:10,loot:11} as const;
 export type InkMode='final'|'depth'|'normal'|'edges'|'material';
 export type InkPreferences={enabled:boolean;cell:number;contrast:number;edge:number;light:number;particles:number;mode:InkMode};
-export const inkDefaults:InkPreferences={enabled:true,cell:1,contrast:1.12,edge:.35,light:7,particles:1,mode:'final'};
+export const inkDefaults:InkPreferences={enabled:true,cell:6,contrast:1.12,edge:.35,light:7,particles:1,mode:'final'};
 export function inkPreferences(raw?:Partial<InkPreferences>|null):InkPreferences{
  const scalar=(n:unknown,d:number,lo:number,hi:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):d;
- return {enabled:raw?.enabled!==false,cell:scalar(raw?.cell,1,.67,1.65),contrast:scalar(raw?.contrast,1.12,.65,1.75),
+ return {enabled:raw?.enabled!==false,cell:raw?.cell!==undefined&&raw.cell>=5?Math.round(scalar(raw.cell,6,5,9)):6,contrast:scalar(raw?.contrast,1.12,.65,1.75),
   edge:scalar(raw?.edge,.35,.16,.95),light:scalar(raw?.light,7,2,15),particles:scalar(raw?.particles,1,0,1.6),
   mode:raw?.mode&&['final','depth','normal','edges','material'].includes(raw.mode)?raw.mode:'final'};
 }
+const cells=[[5,8],[6,9],[7,11],[8,12],[9,14]] as const;
+export function inkCellSize(value:number){return cells[Math.max(0,Math.min(4,Math.round(value)-5))]??cells[1];}
 export type CaptureSwitch={value:number};
 export const offCapture:CaptureSwitch={value:0};
 

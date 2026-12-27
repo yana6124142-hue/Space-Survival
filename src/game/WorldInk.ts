@@ -55,7 +55,7 @@ export function worldInk(mat:T.MeshLambertMaterial|T.MeshBasicMaterial,texture:T
     float slate=pow(.5+.5*sin(p.x*.26+p.z*.51+sin(p.x*.66)*1.5),2.);
     float gravel=(.29+.77*m+.28*slate);
     float crust=smoothstep(.10,.87,(sin(p.z*.59+sin(p.x*.69)*.95)+sin(p.x*.52-p.z*.34)*.61)*.33+.48);
-    mid=water>.45?5.:track>.42||slate>.88||(moss<=.74&&normalW.y>.65&&crust>.65)?1.:moss>.74?4.:3.;
+    mid=water>.45?5.:track>.42||slate>.88||(moss<=.74&&normalW.y>.65&&crust>.65)?1.:3.;
     g=moss>.38?(r>.31?3.:8.):m>.66?floor(r*5.):floor(r*16.);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.077,.119,.046)*(.48+gravel),moss*.64);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.098,.068,.043)*gravel,track*.79);
@@ -67,7 +67,7 @@ export function worldInk(mat:T.MeshLambertMaterial|T.MeshBasicMaterial,texture:T
   vec2 charUV=(vec2(mod(g,4.),floor(g/4.))+(fract(grid)*.92+.04))/4.;
   float sharp=1.-smoothstep(.24,.96,max(fwidth(grid.x),fwidth(grid.y)));
   float mark=inkCapture>.5?0.:textureGrad(inkAtlas,charUV,dFdx(grid)*.25,dFdy(grid)*.25).r*sharp;
-  asciiSurface=surfaceData(normalW,mid);
+  asciiSurface=surfaceData(normalW,mid${mode==='ground'?'+16.':''});
   if(inkCapture<.5)diffuseColor.rgb*= ${mode==='ground'?'.58+r*.26+mark*(1.45+m*.47+moss*2.00+track*.54)':mode==='surface'?'.62+r*.29+mark*2.40':'.5+mark*1.6'};
   ${mode==='spark'?'if(inkCapture<.5)diffuseColor.a *= .7+mark*.3;':''}
   `);

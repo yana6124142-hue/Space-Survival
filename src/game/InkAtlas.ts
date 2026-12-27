@@ -5,34 +5,42 @@ export const glyphs=[' ','.',',',':',"'",'"','-','_','=','|','/','\\',';','!','+
 const index=(glyph:string)=>glyphs.indexOf(glyph);
 export const atlasWidth=8;
 
-/** Rasterize bold monospace once; threshold the mask before upload.
- * Nearest filtering + no mip chain keeps individual strokes crisp during motion. */
+// Hand-drawn bold 5×7 monospace. No system font metrics or antialiasing.
+const face:Record<string,number[]>={
+ '.':[0,0,0,0,0,4,4],',':[0,0,0,0,4,4,8],':':[0,4,4,0,4,4,0],';':[0,4,4,0,4,4,8],
+ "'":[4,4,0,0,0,0,0],'"':[10,10,0,0,0,0,0],'`':[8,4,0,0,0,0,0],'-':[0,0,0,31,0,0,0],'_':[0,0,0,0,0,0,31],'=':[0,0,31,0,31,0,0],
+ '|':[4,4,4,4,4,4,4],'/':[1,2,2,4,8,8,16],'\\':[16,8,8,4,2,2,1],'!':[4,4,4,4,0,4,4],
+ '+':[0,4,4,31,4,4,0],'*':[0,21,14,31,14,21,0],'%':[25,26,2,4,8,11,19],'8':[14,17,17,14,17,17,14],
+ '#':[10,10,31,10,31,10,10],'H':[17,17,17,31,17,17,17],'&':[12,18,20,8,21,18,13],'Y':[17,17,10,4,4,4,4],
+ '~':[0,0,0,9,22,0,0],'≈':[0,9,22,0,9,22,0],'T':[31,4,4,4,4,4,4],'M':[17,27,21,21,17,17,17],
+ '@':[14,17,23,21,23,16,15],'{':[3,4,4,24,4,4,3],'}':[24,4,4,3,4,4,24],'o':[0,0,14,17,17,17,14],'°':[6,9,9,6,0,0,0],
+ 'x':[0,0,17,10,4,10,17],'S':[15,16,16,14,1,1,30],'X':[17,17,10,4,10,17,17],'0':[14,17,19,21,25,17,14],
+ '^':[4,10,17,0,0,0,0],'I':[14,4,4,4,4,4,14],'O':[14,17,17,17,17,17,14],'1':[4,12,4,4,4,4,14],
+ '–':[0,0,0,31,0,0,0],'v':[0,0,17,17,17,10,4],'W':[17,17,17,21,21,27,17],'N':[17,25,25,21,19,19,17],
+ 'B':[30,17,17,30,17,17,30],'░':[21,10,21,10,21,10,21],'V':[17,17,17,17,17,10,4],'†':[4,4,31,4,4,4,4]
+};
 export function buildInkAtlas(){
- const tile=32,size=tile*atlasWidth;
- const c=document.createElement('canvas');c.width=c.height=size;
- const ctx=c.getContext('2d',{willReadFrequently:true})!;
- ctx.font='900 30px monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';
- for(let i=1;i<glyphs.length;i++){
-  ctx.save();ctx.translate((i%atlasWidth+.5)*tile,Math.floor(i/atlasWidth)*tile+25);
-  ctx.scale(1.32,1);ctx.fillText(glyphs[i],0,0);ctx.restore();
- }
- const pixels=ctx.getImageData(0,0,size,size).data,mask=new Uint8Array(size*size);
- for(let i=0;i<mask.length;i++)mask[i]=pixels[i*4+3]>=94?255:0;
- const texture=new T.DataTexture(mask,size,size,T.RedFormat);texture.magFilter=texture.minFilter=T.NearestFilter;
- texture.generateMipmaps=false;texture.needsUpdate=true;return texture;
+ const tw=5,th=7,w=tw*atlasWidth,h=th*atlasWidth,mask=new Uint8Array(w*h);
+ glyphs.forEach((g,i)=>{
+  const rows=face[g];if(!rows)return;
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(rows[y]&(1<<(tw-x-1)))mask[((i>>3)*th+y)*w+(i%atlasWidth)*tw+x]=255;
+ });
+ const texture=new T.DataTexture(mask,w,h,T.RedFormat);
+ texture.magFilter=texture.minFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
+ return texture;
 }
 
 // Each row is an ink material: five luminance levels, three stable variants.
 // Dense plateaus intentionally favor equals, percent and eight, not noise dots.
 const ramps=[
  [".:'",'.:,','-~.','-~:','~≈-'],              // haze / distant sky
- ['..:', '-:.', '===', '%%=', '88%'],          // stone
- ['.:.',':I|','|!I','HNH','#H#'],              // wall
- ['.,.',',;:',':;+','+&&','&8&'],              // soil
- ["''`",`;'"`,'*;^','Y&Y','&Y&'],              // vegetation
+ ['...', '---', '===', '%%=', '888'],          // stone
+ [':::','|:|','|!|','HHH','##H'],              // wall
+ ['...','---','===','%%=','888'],              // soil
+ [".''","'';",'*;^','Y*Y','Y*Y'],              // vegetation
  ['...','.-.','-~_','~~-','≈~≈'],              // water
  [':..','+:+','TT+','HMH','M@@'],              // alloys
- ['.:.','|:|','}I{','{}H','#H#'],              // timber
+ ['.:.','|:|','|!|','HH#','#H#'],              // timber
  [".'`",'°.+','*+°','+*~','*+°'],              // effects
  ['.:.',':o/', '=x+', '8H%', '@#8'],           // characters
 ];

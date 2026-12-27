@@ -8,7 +8,7 @@ try{
   const page=await browser.newPage(mobile?devices['iPhone 13']:{viewport:{width:1280,height:800}});
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(url);await page.getByRole('button',{name:'START GAME',exact:true}).click();
-  await page.locator('.nav-readout').getByText('Ретранслятор').waitFor();
+  await page.getByRole('status',{name:'Ретранслятор',exact:true}).waitFor();
   if(mobile)await page.getByRole('button',{name:'Тактическая карта',exact:true}).tap();else await page.keyboard.press('KeyM');
   const map=page.getByRole('dialog',{name:'Тактическая карта'});await map.waitFor();
   const getMap=()=>map.locator('canvas').evaluate(c=>c.toDataURL());

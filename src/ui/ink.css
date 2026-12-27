@@ -22,3 +22,4 @@
 .ink-look.ink-night .hud .readout{color:#c4ccca}
 .ink-look.ink-night .hud .equipment .meter:not(.life) i{background:#8ab4af}
 .ink-look.ink-night .hud .touch-actions button{background:#0a1119c9;border-color:#7c8e97a1;color:#ccd8d6}
+.settings-reset{display:grid;gap:6px;margin-top:14px}.settings-reset small{color:var(--muted-foreground);font:500 11px/1.4 var(--font-sans)}

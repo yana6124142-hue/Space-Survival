@@ -61,14 +61,15 @@ export const edgeGLSL=`int edgeGlyph(vec2 g){
 // These lettering groups are independent of the brighter survey palette.
 const nightRamps=[
  ['   ','..`','.-.','~-.','~≈-'],
- ['. :','c:s','oar','0sq','8%O'],
- ['.:.','|i:','nlr','seH','0#8'],
- ['   ',"'.:",'c..',':o,','s0c'],
+ ['. :','c:o','oxc','O0x','8%O'],
+ ['. :','|!i','I|T','HI#','H##'],
+ ['   ',"'.,",'.:,',',;:',':;*'],
  ['. `','i;l','!|v','nY^','v*Y'],
  ['   ',". '",'-.~','~≈-','≈~≈'],
  [':..','+;i','Tr+','eeH','M@0'],
- ['.:.','ln:','|r!','nqe','H#8'],
+ ['. :','-_-','=–_','-==','=≈='],
+ ['   ','.-.','-–_','=–-','=~–'],
 ];
-export const nightRampGLSL=`const int nightRamp[120]=int[120](${nightRamps.flatMap(row=>row.flatMap(letters=>[...letters].map(index))).join(',')});
-int nightGlyph(int material,int level,float variant){return nightRamp[clamp(material,0,7)*15+clamp(level,0,4)*3+clamp(int(variant*3.),0,2)];}
+export const nightRampGLSL=`const int nightRamp[135]=int[135](${nightRamps.flatMap(row=>row.flatMap(letters=>[...letters].map(index))).join(',')});
+int nightGlyph(int material,int level,float variant){return nightRamp[clamp(material,0,8)*15+clamp(level,0,4)*3+clamp(int(variant*3.),0,2)];}
 `;

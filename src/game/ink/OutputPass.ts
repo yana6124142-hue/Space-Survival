@@ -1,3 +1,4 @@
+import {nightSurfaces} from './NightSurfaces';
 import {waterInkGLSL} from './WaterInk';
 import {InkId} from '../InkCapture';
 import {depthFunction,glowEncoding,visibility} from './SharedGLSL';
@@ -19,6 +20,17 @@ export const outputShader=`varying vec2 screenUV;
  ${glowEncoding}
  ${visibility}
  ${waterInkGLSL}
+ ${nightSurfaces}
+ int surfaceAt(vec2 uv){return nightTag(int(readTag(texture2D(sceneMeta,uv))));}
+ float materialLip(int tag){
+  int family=nightFamily(tag);
+  vec2 px=clamp(worldCell*.23,vec2(1.),vec2(3.))/resolution;
+  float horizontal=float(family!=nightFamily(surfaceAt(screenUV-vec2(px.x,0.))))
+                  +float(family!=nightFamily(surfaceAt(screenUV+vec2(px.x,0.))));
+  float vertical=float(family!=nightFamily(surfaceAt(screenUV-vec2(0.,px.y))))
+                +float(family!=nightFamily(surfaceAt(screenUV+vec2(0.,px.y))));
+  return min(1.,(horizontal+vertical)*.76);
+ }
  vec4 lookup(sampler2D cells,vec2 p){ivec2 hi=textureSize(cells,0)-1;return texelFetch(cells,clamp(ivec2(floor(p))+1,ivec2(0),hi),0);}
  float mark(float glyph,vec2 f){
   vec2 tile=vec2(mod(glyph,8.),floor(glyph/8.));
@@ -32,19 +44,31 @@ export const outputShader=`varying vec2 screenUV;
   if(debugMode>0&&debugMode<5){gl_FragColor=vec4(a.rgb,1.);return;}
   float g=floor(a.a*255.+.5);
   vec3 tint=a.rgb;
-  vec3 background=lookup(worldPaper,w).rgb;
+  vec4 paper=lookup(worldPaper,w);
+  vec3 background=paper.rgb;
   float depth=texture2D(sceneDepth,screenUV).x;
-  if(depth>=.999999&&g<=0.)background=mix(vec3(.086,.133,.161),vec3(.098,.158,.171),smoothstep(.35,.92,screenUV.y)*.48);
+  if(depth>=.999999&&(g<=0.||nightInk))background=mix(vec3(.086,.133,.161),vec3(.098,.158,.171),smoothstep(.35,.92,screenUV.y)*.48);
   vec2 stroke=lookup(worldMix,w).rg;
   float coverage=mix(mark(g,fract(w)),mark(floor(stroke.r*255.+.5),fract(w)),stroke.g);
+  if(nightInk&&depth>=.999999)coverage=0.;
   vec3 color=mix(background,tint,coverage);
-  if(nightInk&&debugMode==0){
-   float surfaceTag=readTag(texture2D(sceneMeta,screenUV));
-   bool water=mod(surfaceTag,16.)==${InkId.water}.;
-   if(water&&depth<.999999){
+  if(nightInk&&debugMode==0&&depth<.999999){
+   int surfaceTag=surfaceAt(screenUV);
+   int cellTag=int(floor(paper.a*255.+.5));
+   bool ownsGlyph=surfaceTag==cellTag;
+   // A coarse character may straddle two surfaces. Clip it to the material
+   // that produced it instead of stamping its entire rectangle over a seam.
+   if(!ownsGlyph){color=nightPaper(surfaceTag);coverage=0.;}
+   bool water=surfaceTag==${InkId.water};
+   if(water){
     vec4 p=inverseVP*vec4(screenUV*2.-1.,depth*2.-1.,1.);
     color=waterInk(p.xyz/max(.001,p.w),inkTime,lamp,lampRadius,coverage);
    }
+   float lip=materialLip(surfaceTag);
+   // One narrow mark, with a recessed land side and a brighter water/solid
+   // side. Do not brighten terrain into a second competing outline.
+   if(surfaceTag>=16)color=mix(color,nightRim(surfaceTag)*.52,lip*.34);
+   else color=mix(color,max(color,nightRim(surfaceTag)),lip*(water?.53:.42));
   }
   vec4 actor=lookup(detailCells,d);float fg=floor(actor.a*255.+.5);
   vec3 mask=texture2D(silhouette,screenUV).rgb;

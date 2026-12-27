@@ -70,8 +70,9 @@ export class Engine{
   tagInkEffect(this.mark.mesh.material as T.MeshBasicMaterial,this.ascii.capture);
   for(const batch of [this.mark,this.projectile,this.trail,this.sparks,this.helmetLamp]){batch.mesh.layers.set(1);this.fineMaterials.push(batch.mesh.material as T.Material);}
   this.demo=new Run(this.world);this.demo.enemies=[];for(const [id,x,z] of [[0,-4,-6],[4,3,-6],[2,5,-12],[6,-.2,-9],[14,7,-8],[1,-2,-13],[9,3,-17],[5,10,-17],[0,-7,-15]])this.demo.spawn(id,x,z,true);this.demo.player.weapon=1;this.demo.player.angle=.46;this.run=this.demo;this.ctx=overlay.getContext('2d')!;
-  this.input=new Controls(stage,()=>this.onEscape(),()=>this.mode==='play',onZoom);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(stage);this.resize();this.raf=requestAnimationFrame(this.loop);
+  this.input=new Controls(stage,()=>this.onEscape(),()=>this.mode==='play',onZoom);this.configureQuality();document.addEventListener('visibilitychange',this.onVisibility);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(stage);this.resize();this.raf=requestAnimationFrame(this.loop);
  }
+ private onVisibility=()=>{if(document.hidden&&this.mode==='play'){this.accumulator=0;this.setMode('pause');}};
  private add(g:T.BufferGeometry,n:number,m:T.MeshBasicMaterialParameters={}){const b=new RenderBatch(this.scene,g,n,m);this.drawables.push(b);return b;}
  setMap(c?:HTMLCanvasElement,large?:HTMLCanvasElement){this.map=c;this.largeMap=large;this.drawMap();}
  start(restore=false){let run=restore?Checkpoint.restore(this.world):undefined;if(!run){this.world.reset();run=new Run(this.world);run.directive=this.profile.directive;run.permanent=[...this.profile.up];run.refresh();if(!this.qa)Checkpoint.clear();}this.run=run;run.inView=e=>this.rig.contains(e.x,e.y+1,e.z);run.autoBuild=this.settings.autoBuild!==false;this.audio.bind(run.events);this.bossSignal=0;this.applyProfile();this.lightClock=0;this.accumulator=0;this.saveClock=0;this.input.clear();this.input.pointerReady=false;this.rig.follow(run,0,true,cameraZoom(this.settings.cameraZoom));this.setMode(run.progress.pending.length?'choice':'play');this.onHUD(this.snapshot());if(!this.qa)Checkpoint.write(run);}
@@ -80,19 +81,25 @@ export class Engine{
  afterChoice(){this.onHUD(this.snapshot());this.save();if(!this.run.progress.pending.length)this.setMode('play');}
  qa?:{count:number;fps:number[];gpu:string;subject?:number;visible?:number};
  private resize(){const r=this.stage.getBoundingClientRect();this.width=Math.max(1,r.width);this.high=Math.max(1,r.height);this.dpr=Math.min(devicePixelRatio,1.35);this.syncResolution();this.renderer.setSize(this.width,this.high,false);this.overlay.width=this.width*this.dpr;this.overlay.height=this.high*this.dpr;this.rig.camera.aspect=this.width/this.high;this.rig.camera.updateProjectionMatrix();this.needsPaint=true;}
- setSettings(settings:Settings){this.settings=settings;this.syncResolution();this.needsPaint=true;this.drawMap();}
+ setSettings(settings:Settings){this.settings=settings;this.configureQuality();this.syncResolution();this.needsPaint=true;this.drawMap();}
  private syncResolution(){const next=(this.settings.ink??inkDefaults).enabled?devicePixelRatio:this.dpr*this.pixelScale;if(this.renderer.getPixelRatio()!==next)this.renderer.setPixelRatio(next);}
  private needsPaint=true; private drawnMode?:Mode;private frameMean=1/60;private qualityClock=0;private pixelScale=1;
- private qualityPressure=0;
+ private qualityPressure=0;private qualitySelection=-1;
+ /** Apply explicit presets even when the mission clock is stopped. */
+ private configureQuality(){
+  const manual=this.settings.quality??0;
+  if(manual===this.qualitySelection)return;
+  this.qualitySelection=manual;
+  this.qualityTier=manual===1?2:manual===2?1:0;
+  this.pixelScale=manual===1?.54:manual===2?.80:1;
+  this.qualityPressure=0;this.qualityClock=0;this.frameMean=1/60;
+ }
  private adjustResolution(dt:number){
+  const old=this.pixelScale;
+  this.configureQuality();
+  if(this.qualitySelection){if(old!==this.pixelScale)this.syncResolution();return;}
   this.frameMean+=(Math.min(.25,dt)-this.frameMean)*.08;
-  const old=this.pixelScale,manual=this.settings.quality??0;
-  if(manual){
-   this.qualityTier=manual===1?2:manual===2?1:0;
-   this.pixelScale=manual===1?.54:manual===2?.80:1;
-   this.qualityPressure=0;this.qualityClock=0;
-  }else{
-   if((this.qualityClock+=Math.min(dt,.15))<1)return;
+  if((this.qualityClock+=Math.min(dt,.15))>=1){
    this.qualityClock=0;
    this.qualityPressure=this.frameMean>1/35?Math.max(0,this.qualityPressure)+1:
     this.frameMean<1/55?Math.min(0,this.qualityPressure)-1:0;
@@ -182,5 +189,5 @@ export class Engine{
  snapshot():Snapshot{const r=this.run,p=r.player,e=r.enemies.find(e=>e.spec.boss&&e.hp>0)??r.enemies.find(e=>e.elite&&e.hp<e.max&&e.hp>0&&distance(e,p)<13);const relay=surveyTarget(r);const heading=relay?['N','NE','E','SE','S','SO','O','NO'][(Math.round(Math.atan2(relay.x-p.x,p.z-relay.z)/(Math.PI/4))+8)%8]:'';return {surface:surface(p.x,p.z),relay:relay?{distance:Math.round(distance(relay,p)),bearing:heading}:undefined,time:r.time,life:p.hp,maxLife:r.stats.HP,energy:p.energy,xp:p.xp,needed:XP.next(p.level),level:p.level,ammo:p.ammo,mag:r.weapon.mag,weapon:p.weapon,reload:p.reload,kills:r.kills,ore:r.ore,note:r.noteTime>0?r.note:'',near:r.near,zone:biomes[biome(p.x,p.z)][0],pulse:p.pulse,secondary:p.secondary,charge:p.charge,fps:Math.round(1/this.frameMean),event:r.encounter?`${eventSpecs[r.encounter.id][0]} · ${Math.ceil(r.encounter.remaining)} с · ${r.encounter.id===9?`${Math.floor(r.encounter.hold)} / 12`:eventSpecs[r.encounter.id][4]?`${r.encounter.count} / ${eventSpecs[r.encounter.id][4]}`:eventSpecs[r.encounter.id][1]}`:undefined,boss:e?{name:e.rare?'The Hollow Crown':e.spec.name,level:e.level,hp:e.hp,max:e.max,phase:e.phase,mods:mods.flatMap((name,i)=>stack(e,i)?[`${name} ×${stack(e,i)}`]:[]).join(' · ')}:undefined};}
  private drawMap(){if(this.map)drawRadar(this.map,this.run,this.settings.zoom);if(this.largeMap)drawRadar(this.largeMap,this.run,this.settings.zoom,true);}
 
- dispose(){cancelAnimationFrame(this.raf);this.observer.disconnect();this.input.dispose();this.audio.dispose();this.sun.shadow.dispose();this.glyph.dispose();this.world.dispose();for(const b of this.drawables)b.dispose();this.ink.dispose();this.ascii.dispose();this.renderer.dispose();this.renderer.domElement.remove();}
+ dispose(){cancelAnimationFrame(this.raf);this.observer.disconnect();document.removeEventListener('visibilitychange',this.onVisibility);this.input.dispose();this.audio.dispose();this.sun.shadow.dispose();this.glyph.dispose();this.world.dispose();for(const b of this.drawables)b.dispose();this.ink.dispose();this.ascii.dispose();this.renderer.dispose();this.renderer.domElement.remove();}
 }

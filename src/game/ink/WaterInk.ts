@@ -17,8 +17,8 @@ export const waterInkGLSL=/* glsl */ `
   float winding=.5+.5*cos(p.x*.48+flow*.83);
   float highlight=(crest*.67+lace*.37)*broken+fine*.071;
   float heat=exp(-dot(p-lamp,p-lamp)/max(1.,radius*radius*.19));
-  vec3 shade=mix(vec3(.029,.039,.069),vec3(.049,.082,.122),winding*.69);
-  vec3 reflected=mix(vec3(.34,.57,.79),vec3(.91,.69,.37),heat*.61);
+  vec3 shade=mix(vec3(.016,.035,.074),vec3(.033,.072,.136),winding*.72);
+  vec3 reflected=mix(vec3(.25,.56,.76),vec3(.74,.61,.37),heat*.46);
   // Flecks remain tied to the water, and long highlights bend with the banks.
   float fleck=lettering*(.052+.123*crest)*(.46+.54*broken);
   return shade+reflected*(highlight*.66+fleck);

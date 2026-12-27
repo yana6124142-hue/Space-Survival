@@ -1,3 +1,4 @@
+import {nightSurfaces} from './NightSurfaces';
 import {edgeGLSL,nightRampGLSL} from '../InkAtlas';
 import {nightMaterials} from './NightInk';
 import {common} from './SharedGLSL';
@@ -11,6 +12,7 @@ export const worldShader=`${common}
  uniform int debugMode;
  ${edgeGLSL}
  ${surfaceSampling}
+ ${nightSurfaces}
  ${nightMaterials}
  ${nightRampGLSL}
  vec3 matDebug(int m){
@@ -28,7 +30,8 @@ export const worldShader=`${common}
    return;
   }
   bool ground=surface.tag>=16;
-  int material=surface.tag%16;
+  int tag=nightInk?nightTag(surface.tag):surface.tag;
+  int material=tag%16;
   if(material==11)material=6;
   vec3 normal=surface.normal;
   float depth=surface.depth;
@@ -38,7 +41,8 @@ export const worldShader=`${common}
   EdgeSignal geom=readEdge(surface.uv*resolution,span,surface);
   vec2 grad=geom.gradient;
   float edge=length(grad);
-  bool contour=edge>threshold&&(ground?(geom.stepDepth>.0021||geom.junction>.1||material==5):true);
+  float contourThreshold=nightInk&&!ground?threshold*.78:threshold;
+  bool contour=edge>contourThreshold&&(ground?(geom.stepDepth>.0021||geom.junction>.1||material==5):true);
   if(debugMode>0&&debugMode<5){vec3 v=vec3(0.);
    if(debugMode==1)v=vec3(1.-smoothstep(2.,68.,depth));
    if(debugMode==2)v=normal*.5+.5;
@@ -61,11 +65,14 @@ export const worldShader=`${common}
   if(nightInk)variant=stableHash(floor(at*vec3(1.52,1.76,1.52)));
   int lane=int(density),glyph=chooseGlyph(material,lane,variant);
   int next=chooseGlyph(material,lane+1,variant);
-  if(nightInk){glyph=nightGlyph(material,lane,variant);next=nightGlyph(material,lane+1,variant);}
+  if(nightInk){
+   int family=ground&&nightTrail(at)>.52?8:material;
+   glyph=nightGlyph(family,lane,variant);next=nightGlyph(family,lane+1,variant);
+  }
   float mixStroke=smoothstep(.24,.82,fract(density));
   if(contour&&(!nightInk||material!=5)){
    next=edgeGlyph(grad);
-   mixStroke=smoothstep(threshold,threshold+.22,edge)*(nightInk?(ground?.59:.73):1.);
+   mixStroke=smoothstep(contourThreshold,contourThreshold+.22,edge)*(nightInk?(ground?.59:.73):1.);
   }
   asciiMix=vec4(float(next)/255.,mixStroke,0.,1.);
   vec3 rockA=vec3(.353,.322,.314),rockB=vec3(.847,.831,.784);
@@ -91,7 +98,7 @@ export const worldShader=`${common}
    base=mix(base,vec3(.929,.902,.659),warm*(material==4?.25:.65));
   }
   base=mix(base,vec3(.23,.33,.34),farFog*(material==5?.31:.59));
-  if(nightInk){nightPalette(material,ground,at,normal,dye,lit,geom.proximity,depth,glow,base,paper);}
+  if(nightInk){nightPalette(tag,at,normal,dye,lit,geom.proximity,depth,glow,base,paper);}
   else if(colorInk){
    vec3 shadow=vec3(.24,.37,.42), highlight=vec3(.68,.84,.89), substrate=vec3(.044,.079,.105);
    if(material==2){shadow=vec3(.30,.34,.52);highlight=vec3(.77,.73,.98);substrate=vec3(.076,.064,.123);}
@@ -117,6 +124,6 @@ export const worldShader=`${common}
   if(contour){base=mix(base,clamp(base*1.36+vec3(.026),0.,1.),mixStroke*(nightInk?.74:material==5?.60:1.));}
   if(ground&&material!=5){float foot=1.-smoothstep(.27,1.12,length((at.xz-lamp-vec2(.12,.17))*vec2(1.,1.20)));base*=1.-.74*foot;paper*=1.-.30*foot;}
   // Paper is cell-constant, never the old color image under the glyphs.
-  asciiPaper=vec4(paper,1.);
+  asciiPaper=vec4(paper,nightInk?float(tag)/255.:1.);
   gl_FragColor=vec4(base,float(glyph)/255.);
  }`;

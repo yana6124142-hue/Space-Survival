@@ -34,7 +34,8 @@ world.solids.clear();assert.equal(run.selectTarget(origin,20),far);
 assert.equal(run.selectTarget(origin,20,true,undefined,e=>e===near),near);
 run.hit(near,9999,origin,true);assert.equal(run.kills,1);assert.equal(run.ore,1);assert.ok(run.player.xp>0);
 run.medkits=0;run.receiveLegacy({x:45,z:121,kind:'health',life:0,value:25});assert.equal(run.medkits,25);
-run.player.hp=40;run.stats['Dodge Chance']=0;run.hurt(1);assert.ok(run.player.hp>60);assert.equal(run.medkits,0);
+// A random kill reward can grant a shield; isolate the medicine trigger.
+run.player.hp=40;run.shield=0;run.player.invul=0;run.stats['Dodge Chance']=0;run.hurt(1);assert.ok(run.player.hp>60);assert.equal(run.medkits,0);
 
 const base=run.progress.item;
 const upgraded={...base,uid:++run.progress.serial,level:base.level+1};

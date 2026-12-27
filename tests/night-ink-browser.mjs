@@ -40,6 +40,18 @@ try{
  assert.ok(sample.wind>0&&sample.wind<.12,'breeze makes a local coherent change, not a full-frame redraw');
  assert.equal(sample.hiddenGrass,0);
  assert.equal(sample.obstacle,0,'foreground geometry completely hides the grass pass');
+ for(const size of [5,9]){
+  const seams=await fixture.evaluate(cell=>window.sampleNightSeams(cell),size);
+  const [bank,water,stone,wall,metal,wood,leaf]=seams.papers;
+  const info=JSON.stringify(seams);
+  assert.ok(water[2]-water[0]>10&&bank[1]>bank[2],`blue water and green bank at cell ${size}: ${info}`);
+  assert.ok(seams.wetRim[1]-seams.wetInterior[1]>7&&seams.dryEdge[1]>seams.dryEdge[2],`rim belongs to water, not the adjacent land cell: ${info}`);
+  assert.ok(stone[2]>stone[0]&&wall[0]>wall[2]&&metal[2]>metal[0]&&wood[0]-wood[2]>10&&leaf[1]>leaf[0],`material-specific inks/substrates: ${info}`);
+  const distance=(a,b)=>a.reduce((sum,c,i)=>sum+Math.abs(c-b[i]),0);
+  for(let i=1;i<seams.papers.length;i++){
+   assert.ok(distance(seams.papers[i],seams.papers[i-1])>9,`adjacent materials remain separated at ${size}: ${info}`);
+  }
+ }
  await fixture.close();
 
  const page=await browser.newPage({viewport:{width:700,height:540},reducedMotion:'no-preference'});watch(page);
@@ -98,5 +110,5 @@ try{
  }
  await page.close();
  assert.deepEqual(errors,[]);
- console.log('PASS night ink: fixed frames, flowing water and grass, actual cover, material preset and local bursts');
+ console.log('PASS night ink: fixed frames, flowing water and grass, actual cover, material boundaries, material preset and local bursts');
 }finally{await browser.close();}
